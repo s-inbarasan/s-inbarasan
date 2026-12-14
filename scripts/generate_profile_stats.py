@@ -210,7 +210,7 @@ def generate_stats():
           totalIssueContributions
           totalPullRequestContributions
           totalPullRequestReviewContributions
-          totalRepositoriesContributedTo
+          totalRepositoriesWithContributedCommits
         }
       }
     }
@@ -244,7 +244,7 @@ def generate_stats():
         ("FOLLOWING", user.get("following", 0)),
         ("STARS ON OWN REPOS", stars),
         ("CONTRIBUTIONS · 365 DAYS", contributions),
-        ("REPOS CONTRIBUTED TO", collection["totalRepositoriesContributedTo"]),
+        ("REPOS WITH CONTRIBUTIONS", collection["totalRepositoriesWithContributedCommits"]),
         ("FORKS OF OWN REPOS", forks),
         ("ORIGINAL PUBLIC REPOS", len(original_repos)),
     ]
