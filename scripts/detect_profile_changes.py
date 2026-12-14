@@ -40,33 +40,24 @@ def request_json(url, payload=None):
 
 
 def current_fingerprint():
-    user = request_json(f"{API}/users/{USERNAME}")
-    repos = []
-    page = 1
-    while True:
-        batch = request_json(
-            f"{API}/users/{USERNAME}/repos?type=owner&per_page=100&page={page}"
-        )
-        if not batch:
-            break
-        repos.extend(batch)
-        if len(batch) < 100:
-            break
-        page += 1
-
-    public_repos = [repo for repo in repos if not repo.get("private")]
-    original_repos = [repo for repo in public_repos if not repo.get("fork")]
-    stars = sum(repo.get("stargazers_count", 0) for repo in original_repos)
-    forks = sum(repo.get("forks_count", 0) for repo in original_repos)
-
-    languages = Counter()
-    for repo in original_repos:
-        if repo.get("languages_url"):
-            languages.update(request_json(repo["languages_url"]))
-
+    # Match the renderer's GraphQL query and canonical data structure exactly.
     query = """
-    query($login: String!, $from: DateTime!, $to: DateTime!) {
+    query($login: String!, $from: DateTime!, $to: DateTime!, $after: String) {
       user(login: $login) {
+        followers(first: 1) { totalCount }
+        following(first: 1) { totalCount }
+        repositories(affiliations: [OWNER], privacy: PUBLIC, first: 100, after: $after) {
+          totalCount
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            isFork
+            stargazerCount
+            forkCount
+            languages(first: 100) {
+              edges { size node { name } }
+            }
+          }
+        }
         contributionsCollection(from: $from, to: $to) {
           totalCommitContributions
           totalIssueContributions
@@ -80,24 +71,54 @@ def current_fingerprint():
     now = datetime.now(timezone.utc)
     from_date = (now - timedelta(days=365)).isoformat(timespec="seconds").replace("+00:00", "Z")
     to_date = now.isoformat(timespec="seconds").replace("+00:00", "Z")
-    result = request_json(
-        "https://api.github.com/graphql",
-        {"query": query, "variables": {"login": USERNAME, "from": from_date, "to": to_date}},
-    )
-    if result.get("errors") or not result.get("data", {}).get("user"):
-        raise RuntimeError(f"GitHub GraphQL query failed: {result.get('errors', result)}")
-    collection = result["data"]["user"]["contributionsCollection"]
+    all_repos = []
+    after = None
+    user_data = None
+    collection = None
+
+    while True:
+        result = request_json(
+            "https://api.github.com/graphql",
+            {
+                "query": query,
+                "variables": {
+                    "login": USERNAME,
+                    "from": from_date,
+                    "to": to_date,
+                    "after": after,
+                },
+            },
+        )
+        if result.get("errors") or not result.get("data", {}).get("user"):
+            raise RuntimeError(f"GitHub GraphQL query failed: {result.get('errors', result)}")
+
+        user_data = result["data"]["user"]
+        repo_connection = user_data["repositories"]
+        all_repos.extend(repo_connection["nodes"])
+        collection = user_data["contributionsCollection"]
+        if not repo_connection["pageInfo"]["hasNextPage"]:
+            break
+        after = repo_connection["pageInfo"]["endCursor"]
+
+    original_repos = [repo for repo in all_repos if not repo["isFork"]]
+    stars = sum(repo["stargazerCount"] for repo in original_repos)
+    forks = sum(repo["forkCount"] for repo in original_repos)
+
+    languages = Counter()
+    for repo in original_repos:
+        for edge in repo["languages"]["edges"]:
+            languages[edge["node"]["name"]] += edge["size"]
+
     contributions = sum((
         collection["totalCommitContributions"],
         collection["totalIssueContributions"],
         collection["totalPullRequestContributions"],
         collection["totalPullRequestReviewContributions"],
     ))
-
     metrics = [
-        ("PUBLIC REPOSITORIES", user.get("public_repos", len(public_repos))),
-        ("FOLLOWERS", user.get("followers", 0)),
-        ("FOLLOWING", user.get("following", 0)),
+        ("PUBLIC REPOSITORIES", user_data["repositories"]["totalCount"]),
+        ("FOLLOWERS", user_data["followers"]["totalCount"]),
+        ("FOLLOWING", user_data["following"]["totalCount"]),
         ("STARS ON OWN REPOS", stars),
         ("PUBLIC CONTRIBUTIONS · 365D", contributions),
         ("REPOS WITH CONTRIBUTIONS", collection["totalRepositoriesWithContributedCommits"]),
