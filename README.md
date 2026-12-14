@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="100%" src="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/profile-banner.gif?v=3" alt="Animated Matrix terminal banner with INBARASAN S" />
+<img width="100%" src="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/profile-banner.gif?v=4" alt="Animated Matrix terminal banner with INBARASAN S" />
 
 <br/>
 
