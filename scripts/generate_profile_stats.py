@@ -2,7 +2,7 @@ import json
 import os
 import urllib.request
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -203,9 +203,9 @@ def generate_stats():
 
     # Query GitHub's contribution collection for genuine account activity.
     graphql_query = """
-    query($login: String!) {
+    query($login: String!, $from: DateTime!, $to: DateTime!) {
       user(login: $login) {
-        contributionsCollection {
+        contributionsCollection(from: $from, to: $to) {
           totalCommitContributions
           totalIssueContributions
           totalPullRequestContributions
@@ -215,9 +215,12 @@ def generate_stats():
       }
     }
     """
+    now = datetime.now(timezone.utc)
+    from_date = (now - timedelta(days=365)).isoformat(timespec="seconds").replace("+00:00", "Z")
+    to_date = now.isoformat(timespec="seconds").replace("+00:00", "Z")
     graphql_request = urllib.request.Request(
         "https://api.github.com/graphql",
-        data=json.dumps({"query": graphql_query, "variables": {"login": USERNAME}}).encode("utf-8"),
+        data=json.dumps({"query": graphql_query, "variables": {"login": USERNAME, "from": from_date, "to": to_date}}).encode("utf-8"),
         headers={
             "Accept": "application/vnd.github+json",
             "Content-Type": "application/json",
@@ -243,7 +246,7 @@ def generate_stats():
         ("FOLLOWERS", user.get("followers", 0)),
         ("FOLLOWING", user.get("following", 0)),
         ("STARS ON OWN REPOS", stars),
-        ("CONTRIBUTIONS · 365 DAYS", contributions),
+        ("PUBLIC CONTRIBUTIONS · 365D", contributions),
         ("REPOS WITH CONTRIBUTIONS", collection["totalRepositoriesWithContributedCommits"]),
         ("FORKS OF OWN REPOS", forks),
         ("ORIGINAL PUBLIC REPOS", len(original_repos)),
