@@ -58,6 +58,30 @@ A small corner of the internet for my projects, experiments and progress.
 
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+
+### TraceOne
+
+An AI-powered backend-solving workspace with provider-aware integrations.
+
+[**Open source ↗**](https://github.com/s-inbarasan/TraceOne) · [**Live site ↗**](https://trace-one-ai.vercel.app/)
+
+<sub>Next.js · TypeScript · Supabase · Gemini</sub>
+
+</td>
+<td width="50%" valign="top">
+
+### FLAMES
+
+A browser-based name-pairing ritual with local-only readings and shareable results.
+
+[**Open source ↗**](https://github.com/s-inbarasan/flames) · [**Live site ↗**](https://flames-navy.vercel.app/)
+
+<sub>React · TypeScript · Vite</sub>
+
+</td>
+</tr>
 </table>
 
 ## Technologies
