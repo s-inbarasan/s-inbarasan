@@ -63,11 +63,11 @@ A small corner of the internet for my projects, experiments and progress.
 
 ### TraceOne
 
-An AI-powered backend-solving workspace with provider-aware integrations.
+An AI-assisted incident investigation workspace that connects API logs, root-cause analysis and GitHub remediation.
 
 [**Open source ↗**](https://github.com/s-inbarasan/TraceOne) · [**Live site ↗**](https://trace-one-ai.vercel.app/)
 
-<sub>Next.js · TypeScript · Supabase · Gemini</sub>
+<sub>Next.js · TypeScript · Supabase · AI provider adapters · GitHub</sub>
 
 </td>
 <td width="50%" valign="top">
