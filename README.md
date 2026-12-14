@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:101010,50:242424,100:101010&height=190&section=header&text=INBARASAN&fontSize=48&fontColor=E8E2D6&fontAlignY=38&desc=ECE%20student%20%7C%20building%2C%20learning%2C%20figuring%20it%20out&descSize=13&descColor=B8B1A5&descAlignY=59" />
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:101010,50:242424,100:101010&height=195&section=header&text=INBARASAN&font=Bebas%20Neue&fontSize=58&fontColor=E8E2D6&fontAlignY=38&desc=ECE%20student%20%7C%20building%2C%20learning%2C%20figuring%20it%20out&descSize=13&descColor=B8B1A5&descAlignY=60" />
 
 [![Typing SVG](https://readme-typing-svg.demolab.com?font=JetBrains+Mono&size=15&duration=3000&pause=1100&color=C9B88A&center=true&vCenter=true&width=520&lines=electronics+%26+communication+engineering;interested+in+embedded+systems+%26+AI;learning+by+building+small+things)](https://git.io/typing-svg)
 
@@ -74,7 +74,7 @@ A small corner of the internet for my projects, experiments and progress.
 
 **Tools**
 
-<img src="https://skillicons.dev/icons?i=git,github,vscode,figma&theme=dark" />
+<img src="https://skillicons.dev/icons?i=git,github,figma&theme=dark" />
 
 </div>
 
@@ -91,9 +91,17 @@ A small corner of the internet for my projects, experiments and progress.
 
 <img width="72%" src="https://streak-stats.demolab.com?user=s-inbarasan&hide_border=true&background=0D1117&ring=C9B88A&fire=C9B88A&currStreakLabel=C9B88A&sideLabels=C9D1D9&dates=8B949E" />
 
-<br/>
+</div>
 
-<img width="92%" src="https://github-readme-activity-graph.vercel.app/graph?username=s-inbarasan&bg_color=0D1117&color=C9B88A&line=8A7A58&point=C9B88A&area=true&hide_border=true" />
+## contribution snake
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/output/github-contribution-grid-snake-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/output/github-contribution-grid-snake.svg" />
+  <img alt="Animated snake moving through my GitHub contribution graph" src="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/output/github-contribution-grid-snake.svg" />
+</picture>
 
 </div>
 
@@ -101,7 +109,11 @@ A small corner of the internet for my projects, experiments and progress.
 
 <div align="center">
 
-[portfolio](https://inbarasan-portfolio.vercel.app/) &nbsp;·&nbsp; [GitHub](https://github.com/s-inbarasan) &nbsp;·&nbsp; [buy me a coffee](https://buymeacoffee.com/inbarasan)
+<a href="https://www.buymeacoffee.com/inbarasan"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="48" /></a>
+
+<br/><br/>
+
+[portfolio](https://inbarasan-portfolio.vercel.app/) &nbsp;·&nbsp; [GitHub](https://github.com/s-inbarasan)
 
 <sub>no big claims. just learning and putting the work in.</sub>
 
