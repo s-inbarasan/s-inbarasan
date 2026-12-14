@@ -30,7 +30,7 @@ def font(path, size):
 
 
 def generate_banner():
-    # Vivid Matrix-rain banner with a clean, glowing wordmark and no nameplate/frame.
+    # Rich GitHub-green Matrix rain with a minimal white wordmark glow.
     import random
     from PIL import ImageFilter
 
@@ -57,7 +57,7 @@ def generate_banner():
     digit_font = ImageFont.truetype(mono_path, 13 * scale)
     small_digit_font = ImageFont.truetype(mono_path, 10 * scale)
 
-    # Deep green-black base with a subtle emerald center lift.
+    # Near-black charcoal/green background, with a restrained deep-emerald center.
     base = Image.new("RGB", (W, H))
     px = base.load()
     for y in range(H):
@@ -65,22 +65,7 @@ def generate_banner():
         for x in range(W):
             nx = x / W
             center = max(0.0, 1.0 - abs(nx - 0.5) * 1.25 - abs(ny - 0.5) * 0.55)
-            px[x, y] = (
-                int(1 + center * 1),
-                int(5 + center * 12),
-                int(3 + center * 5),
-            )
-
-    # Dense columns of falling digits; vivid heads, emerald trails, dark green tails.
-    streams = []
-    for x in range(16 * scale, W - 8 * scale, 22 * scale):
-        streams.append({
-            "x": x + rng.randint(-5, 5) * scale,
-            "phase": rng.randint(-H, H),
-            "speed": rng.randint(3, 8) * scale,
-            "length": rng.randint(9, 23),
-            "chars": [str(rng.randrange(10)) for _ in range(28)],
-        })
+            px[x, y] = (int(1 + center), int(5 + center * 10), int(4 + center * 5))
 
     name = "INBARASAN S"
     measure = ImageDraw.Draw(base)
@@ -89,11 +74,21 @@ def generate_banner():
     text_x = (W - text_w) // 2
     text_y = (H - text_h) // 2 - bbox[1] - 3 * scale
 
-    # Keep a generous quiet zone behind the lettering, but do not draw a panel or border.
-    safe_left = text_x - 42 * scale
-    safe_right = text_x + text_w + 42 * scale
-    safe_top = text_y - 30 * scale
-    safe_bottom = text_y + text_h + 30 * scale
+    # Suppress rain only around the actual letter shapes, not a rectangular central zone.
+    letter_mask = Image.new("L", (W, H), 0)
+    lm = ImageDraw.Draw(letter_mask)
+    lm.text((text_x, text_y), name, font=title_font, fill=255)
+    rain_mask = letter_mask.filter(ImageFilter.MaxFilter(11 * scale + 1))
+
+    streams = []
+    for x in range(14 * scale, W - 8 * scale, 21 * scale):
+        streams.append({
+            "x": x + rng.randint(-5, 5) * scale,
+            "phase": rng.randint(-H, H),
+            "speed": rng.randint(3, 8) * scale,
+            "length": rng.randint(10, 24),
+            "chars": [str(rng.randrange(10)) for _ in range(30)],
+        })
 
     frames = []
     for frame_index in range(frame_count):
@@ -104,43 +99,43 @@ def generate_banner():
             x = stream["x"]
             head_y = (stream["phase"] + frame_index * stream["speed"]) % (H + 240 * scale) - 120 * scale
             for offset in range(stream["length"]):
-                y = head_y - offset * 15 * scale
+                y = int(head_y - offset * 15 * scale)
                 if y < -24 * scale or y > H + 12 * scale:
                     continue
-                if safe_left <= x <= safe_right and safe_top <= y <= safe_bottom:
+                # Check the local letter-shaped mask only; no rectangular exclusion zone.
+                mx = min(W - 1, max(0, x + 5 * scale))
+                my = min(H - 1, max(0, y + 10 * scale))
+                if rain_mask.getpixel((mx, my)) > 12:
                     continue
 
-                digit = stream["chars"][(offset + frame_index // 2 + stream_index) % 28]
+                digit = stream["chars"][(offset + frame_index // 2 + stream_index) % 30]
                 if offset == 0:
                     color, font = (105, 255, 145), digit_font
                 elif offset < 4:
-                    color, font = (35, 225, 105), digit_font
+                    color, font = (0, 205, 88), digit_font
                 else:
-                    fade = max(0.16, 1.0 - offset / stream["length"])
-                    color, font = (int(8 * fade), int(150 * fade), int(55 * fade)), small_digit_font
-                d.text((x, int(y)), digit, font=font, fill=color)
+                    fade = max(0.22, 1.0 - offset / stream["length"])
+                    color = (0, int(125 * fade), int(58 * fade))
+                    font = small_digit_font
+                d.text((x, y), digit, font=font, fill=color)
 
-        # Build a soft emerald halo, then redraw the wordmark sharply on top.
-        glow_mask = Image.new("L", (W, H), 0)
-        gm = ImageDraw.Draw(glow_mask)
-        gm.text((text_x, text_y), name, font=title_font, fill=210)
-        glow = Image.new("RGBA", (W, H), (20, 255, 105, 0))
-        glow.putalpha(glow_mask.filter(ImageFilter.GaussianBlur(19 * scale)))
-        image = Image.alpha_composite(image.convert("RGBA"), glow)
+        # Minimal soft white halo with a faint GitHub-green edge; no plate, border or box.
+        white_halo = Image.new("RGBA", (W, H), (225, 255, 235, 0))
+        white_halo.putalpha(letter_mask.filter(ImageFilter.GaussianBlur(5 * scale)))
+        image = Image.alpha_composite(image.convert("RGBA"), white_halo)
 
-        tight_glow = Image.new("RGBA", (W, H), (75, 255, 135, 0))
-        tight_glow.putalpha(glow_mask.filter(ImageFilter.GaussianBlur(5 * scale)))
-        image = Image.alpha_composite(image, tight_glow)
+        green_halo = Image.new("RGBA", (W, H), (35, 210, 105, 0))
+        green_halo.putalpha(letter_mask.filter(ImageFilter.GaussianBlur(13 * scale)))
+        image = Image.alpha_composite(image, green_halo)
 
-        # Crisp foreground lettering; no surrounding frame, box, outline or backing.
+        # Bright, clean white lettering; no stroke or enclosing shape.
         d = ImageDraw.Draw(image)
-        d.text((text_x, text_y), name, font=title_font, fill=(238, 255, 243),
-               stroke_width=1 * scale, stroke_fill=(165, 255, 190, 255))
+        d.text((text_x, text_y), name, font=title_font, fill=(247, 255, 249))
 
         image = image.convert("RGB").resize((width, height), Image.Resampling.LANCZOS)
         frames.append(image)
 
-    # A shared palette and no dithering keep the lettering stable across the loop.
+    # Shared palette and no dithering prevent animation flicker.
     palette_source = frames[0].resize((256, 1))
     palette_image = palette_source.convert("P", palette=Image.Palette.ADAPTIVE, colors=256)
     indexed = [
