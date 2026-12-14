@@ -7,9 +7,14 @@ on:
   push:
     paths:
       - ".github/workflows/profile-stats.yml"
+      - "README.md"
 
 permissions:
   contents: write
+
+concurrency:
+  group: profile-statistics
+  cancel-in-progress: false
 
 jobs:
   generate:
@@ -17,6 +22,8 @@ jobs:
     steps:
       - name: Check out profile repository
         uses: actions/checkout@v6
+        with:
+          ref: main
 
       - name: Generate profile statistics
         uses: cicirello/user-statistician@v1
@@ -24,5 +31,7 @@ jobs:
           colors: dark-dimmed
           include-title: false
           max-languages: 6
+          image-file: images/userstats.svg
+          commit-and-push: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
