@@ -201,17 +201,52 @@ def generate_stats():
         if repo.get("languages_url"):
             languages.update(get_json(repo["languages_url"]))
 
-    # Snapshot of events currently exposed by GitHub's public Events API.
-    recent_events = len(get_json(f"{API}/users/{USERNAME}/events/public?per_page=100"))
+    # Query GitHub's contribution collection for genuine account activity.
+    graphql_query = """
+    query($login: String!) {
+      user(login: $login) {
+        contributionsCollection {
+          totalCommitContributions
+          totalIssueContributions
+          totalPullRequestContributions
+          totalPullRequestReviewContributions
+          totalRepositoriesContributedTo
+        }
+      }
+    }
+    """
+    graphql_request = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=json.dumps({"query": graphql_query, "variables": {"login": USERNAME}}).encode("utf-8"),
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {TOKEN}",
+            "User-Agent": "profile-stats-generator",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(graphql_request, timeout=30) as response:
+        contribution_data = json.load(response)
+    if contribution_data.get("errors"):
+        raise RuntimeError(f"GitHub contribution query failed: {contribution_data['errors']}")
+    collection = contribution_data["data"]["user"]["contributionsCollection"]
+    contributions = sum([
+        collection["totalCommitContributions"],
+        collection["totalIssueContributions"],
+        collection["totalPullRequestContributions"],
+        collection["totalPullRequestReviewContributions"],
+    ])
+
     metrics = [
-        ("PUBLIC REPOSITORIES", len(public_repos)),
-        ("STARS EARNED", stars),
+        ("PUBLIC REPOSITORIES", user.get("public_repos", len(public_repos))),
         ("FOLLOWERS", user.get("followers", 0)),
         ("FOLLOWING", user.get("following", 0)),
-        ("REPOSITORY FORKS", forks),
-        ("PUBLIC GISTS", user.get("public_gists", 0)),
-        ("RECENT PUBLIC EVENTS", recent_events),
-        ("ORIGINAL REPOSITORIES", len(original_repos)),
+        ("STARS ON OWN REPOS", stars),
+        ("CONTRIBUTIONS · 365 DAYS", contributions),
+        ("REPOS CONTRIBUTED TO", collection["totalRepositoriesContributedTo"]),
+        ("FORKS OF OWN REPOS", forks),
+        ("ORIGINAL PUBLIC REPOS", len(original_repos)),
     ]
 
     top_languages = languages.most_common(5)
