@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import urllib.request
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -265,7 +266,22 @@ def generate_stats():
         json.dumps(fingerprint_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
     palette = ["#4ade80", "#22c55e", "#16a34a", "#15803d", "#166534"]
+    # Keep the visible timestamp stable when the underlying statistics are unchanged.
     updated = datetime.now(timezone.utc).strftime("%d %b %Y · %H:%M UTC")
+    existing_svg_path = "images/userstats.svg"
+    if os.path.exists(existing_svg_path):
+        with open(existing_svg_path, "r", encoding="utf-8") as existing_file:
+            existing_svg = existing_file.read()
+        old_fingerprint = re.search(
+            r'<metadata id="profile-stats-fingerprint">([0-9a-f]{64})</metadata>',
+            existing_svg,
+        )
+        old_updated = re.search(
+            r'<text class="meta"[^>]*>UPDATED (.*?)</text>',
+            existing_svg,
+        )
+        if old_fingerprint and old_fingerprint.group(1) == stats_fingerprint and old_updated:
+            updated = old_updated.group(1)
 
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="226" viewBox="0 0 760 226" role="img" aria-labelledby="title desc">',
