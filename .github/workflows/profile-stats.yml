@@ -2,7 +2,8 @@ name: Refresh profile visuals
 
 on:
   schedule:
-    - cron: "17 0 * * *"
+    # Poll GitHub's public profile and contribution data every 15 minutes.
+    - cron: "*/15 * * * *"
   workflow_dispatch:
   push:
     paths:
@@ -19,6 +20,7 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out profile repository
         uses: actions/checkout@v4
