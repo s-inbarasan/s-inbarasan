@@ -36,7 +36,10 @@ def request_json(url, payload=None):
         method = "POST"
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
     with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)
+        body = response.read()
+        if not body:
+            return None
+        return json.loads(body)
 
 
 def current_fingerprint():
