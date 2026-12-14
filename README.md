@@ -39,7 +39,7 @@ A tool for turning synced song lyrics into short, shareable videos. Made to keep
 
 ### Credentia
 
-A cybersecurity awareness project that makes online safety topics easier to understand and learn.
+A cybersecurity learning platform with structured modules, quizzes, learner progress and browser-based security utilities.
 
 [**Live site ↗**](https://credentia-hq.vercel.app/) · [**Source ↗**](https://github.com/s-inbarasan/Credentia)
 
