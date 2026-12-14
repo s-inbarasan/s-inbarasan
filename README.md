@@ -1,74 +1,108 @@
-<!--
-  Profile README for s-inbarasan
-  Keep it simple. Update the "currently figuring out" line as things change.
--->
-
 <div align="center">
 
-# hey, i'm inbarasan.
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:101010,50:242424,100:101010&height=190&section=header&text=INBARASAN&fontSize=48&fontColor=E8E2D6&fontAlignY=38&desc=ECE%20student%20%7C%20building%2C%20learning%2C%20figuring%20it%20out&descSize=13&descColor=B8B1A5&descAlignY=59" />
 
-**ECE student · curious about how things work, from circuits to software.**
+[![Typing SVG](https://readme-typing-svg.demolab.com?font=JetBrains+Mono&size=15&duration=3000&pause=1100&color=C9B88A&center=true&vCenter=true&width=520&lines=electronics+%26+communication+engineering;interested+in+embedded+systems+%26+AI;learning+by+building+small+things)](https://git.io/typing-svg)
 
-[portfolio](https://inbarasan-portfolio.vercel.app/) · [github](https://github.com/s-inbarasan) · [email](mailto:s.inbarasan.zv@gmail.com)
+[portfolio](https://inbarasan-portfolio.vercel.app/) &nbsp;·&nbsp; [projects](https://github.com/s-inbarasan?tab=repositories) &nbsp;·&nbsp; [email](mailto:s.inbarasan.zv@gmail.com)
 
 </div>
 
 ---
 
-### a bit about me
+## yo, what's up?
 
-I'm studying Electronics and Communication Engineering at Panimalar Engineering College (2025–2029).
+I'm an Electronics and Communication Engineering student at **Panimalar Engineering College** (2025–2029).
 
-Most of my time goes into learning, building small things, breaking them, and figuring out how to make them better. I'm interested in embedded systems, AI, and semiconductor tech — still exploring where I want to go deeper.
+I like figuring out how things work — whether that's a circuit, a bit of code, or a tool that solves an everyday problem. I'm still early in the journey, trying different areas and getting better by actually building stuff.
 
-- Currently learning: C, C++, Python, and the fundamentals behind embedded systems.
-- Interested in: electronics, automation, AI, VLSI, and automotive tech.
-- Long-term goal: build solid engineering skills and work on things that exist beyond a screen.
+- **Into:** embedded systems, AI, semiconductors and automotive tech.
+- **Learning:** C, C++, Python and the fundamentals of electronics.
+- **Approach:** build it, test it, break it, fix it. Repeat.
 
-### what i've been building
+## stuff i've worked on
 
 <table>
-  <tr>
-    <td width="50%" valign="top">
-      <strong><a href="https://lyric-drop.vercel.app/">LyricDrop</a></strong><br/>
-      A small tool that turns synced lyrics into short, shareable videos. Built because making lyric edits should be less of a hassle.<br/><br/>
-      <sub>React · Vite · LRCLIB</sub><br/>
-      <a href="https://lyric-drop.vercel.app/">live site ↗</a>
-    </td>
-    <td width="50%" valign="top">
-      <strong><a href="https://credentia-hq.vercel.app/">Credentia</a></strong><br/>
-      A cybersecurity awareness project focused on making everyday online safety easier to understand and practise.<br/><br/>
-      <sub>Web · AI-assisted learning</sub><br/>
-      <a href="https://credentia-hq.vercel.app/">live site ↗</a> · <a href="https://github.com/s-inbarasan/Credentia">source ↗</a>
-    </td>
-  </tr>
+<tr>
+<td width="50%" valign="top">
+
+### LyricDrop
+
+A tool for turning synced song lyrics into short, shareable videos. Made to keep the lyric-edit process simple.
+
+[**open project ↗**](https://lyric-drop.vercel.app/)
+
+<sub>React · Vite · LRCLIB</sub>
+
+</td>
+<td width="50%" valign="top">
+
+### Credentia
+
+A cybersecurity awareness project that makes online safety topics easier to understand and learn.
+
+[**live site ↗**](https://credentia-hq.vercel.app/) · [**source ↗**](https://github.com/s-inbarasan/Credentia)
+
+<sub>Web · AI-assisted learning</sub>
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
+### Personal portfolio
+
+A small corner of the internet for my projects, experiments and progress.
+
+[**visit portfolio ↗**](https://inbarasan-portfolio.vercel.app/)
+
+</td>
+</tr>
 </table>
 
-### tools i'm learning & using
-
-| area | stack |
-| --- | --- |
-| programming | C · C++ · Python |
-| web | HTML · CSS · JavaScript · React · Vite |
-| interests | Embedded systems · AI · VLSI · Semiconductor technology |
-
-*Still learning most of this. The list is a snapshot, not a skill-level claim.*
-
-### github, lately
+## tools in the mix
 
 <div align="center">
-  <img height="165" src="https://github-readme-stats.vercel.app/api?username=s-inbarasan&show_icons=true&hide_border=true&theme=github_dark&rank_icon=github" alt="GitHub stats" />
-  <img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=s-inbarasan&layout=compact&hide_border=true&theme=github_dark" alt="Most used languages" />
-  <br/>
-  <img width="70%" src="https://streak-stats.demolab.com?user=s-inbarasan&theme=github-dark-blue&hide_border=true" alt="GitHub streak" />
+
+**Programming**
+
+<img src="https://skillicons.dev/icons?i=c,cpp,python&theme=dark" />
+
+**Web**
+
+<img src="https://skillicons.dev/icons?i=html,css,js,react,vite&theme=dark" />
+
+**Tools**
+
+<img src="https://skillicons.dev/icons?i=git,github,vscode,figma&theme=dark" />
+
+</div>
+
+*These are tools I've been learning and using — not a claim that I've mastered all of them.*
+
+## github activity
+
+<div align="center">
+
+<img height="155" src="https://github-readme-stats.vercel.app/api?username=s-inbarasan&show_icons=true&hide_border=true&bg_color=0D1117&title_color=C9B88A&icon_color=C9B88A&text_color=C9D1D9" />
+<img height="155" src="https://github-readme-stats.vercel.app/api/top-langs/?username=s-inbarasan&layout=compact&hide_border=true&bg_color=0D1117&title_color=C9B88A&text_color=C9D1D9" />
+
+<br/>
+
+<img width="72%" src="https://streak-stats.demolab.com?user=s-inbarasan&hide_border=true&background=0D1117&ring=C9B88A&fire=C9B88A&currStreakLabel=C9B88A&sideLabels=C9D1D9&dates=8B949E" />
+
+<br/>
+
+<img width="92%" src="https://github-readme-activity-graph.vercel.app/graph?username=s-inbarasan&bg_color=0D1117&color=C9B88A&line=8A7A58&point=C9B88A&area=true&hide_border=true" />
+
 </div>
 
 ---
 
 <div align="center">
 
-[portfolio](https://inbarasan-portfolio.vercel.app/) · [email](mailto:s.inbarasan.zv@gmail.com) · [buy me a coffee](https://buymeacoffee.com/inbarasan)
+[portfolio](https://inbarasan-portfolio.vercel.app/) &nbsp;·&nbsp; [GitHub](https://github.com/s-inbarasan) &nbsp;·&nbsp; [buy me a coffee](https://buymeacoffee.com/inbarasan)
 
-<sub>figuring it out, one commit at a time.</sub>
+<sub>no big claims. just learning and putting the work in.</sub>
 
 </div>
