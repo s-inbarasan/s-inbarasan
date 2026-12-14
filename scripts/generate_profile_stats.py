@@ -145,12 +145,17 @@ def generate_banner():
         inner_glow.putalpha(glow_mask.filter(ImageFilter.GaussianBlur(8 * scale)).point(lambda p: int(p * 0.78)))
         image = Image.alpha_composite(image, inner_glow)
 
-        # Draw a green neon tube with a luminous pale-green core for legibility.
+        # Add a restrained white halo to the name only, keeping the green neon dominant.
+        white_halo = Image.new("RGBA", (W, H), (245, 255, 250, 0))
+        white_halo.putalpha(glow_mask.filter(ImageFilter.GaussianBlur(4 * scale)).point(lambda p: int(p * 0.24)))
+        image = Image.alpha_composite(image, white_halo)
+
+        # Draw a green neon tube with a slightly brighter near-white inner core.
         d = ImageDraw.Draw(image)
         d.text((text_x, text_y), name, font=title_font, fill=(0, 255, 105),
                stroke_width=3 * scale, stroke_fill=(0, 220, 88))
-        d.text((text_x, text_y), name, font=title_font, fill=(225, 255, 235),
-               stroke_width=1 * scale, stroke_fill=(160, 255, 190))
+        d.text((text_x, text_y), name, font=title_font, fill=(245, 255, 248),
+               stroke_width=1 * scale, stroke_fill=(195, 255, 215))
 
         image = image.convert("RGB").resize((width, height), Image.Resampling.LANCZOS)
         frames.append(image)
