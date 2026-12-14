@@ -1,50 +1,66 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="158" viewBox="0 0 760 158" role="img" aria-labelledby="title desc">
-<title id="title">GitHub profile statistics</title>
-<desc id="desc">Automatically refreshed public GitHub profile metrics and programming language distribution.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="216" viewBox="0 0 760 216" role="img" aria-labelledby="title desc">
+<title id="title">GitHub profile statistics for s-inbarasan</title>
+<desc id="desc">Automatically refreshed public GitHub account metrics, recent public event count, and language distribution.</desc>
 <style>
 text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.label{font-size:9px;letter-spacing:1.15px;fill:#8b9690;font-weight:600}
-.value{font-size:25px;fill:#e4eee8;font-weight:600;letter-spacing:-.6px}
+.label{font-size:9px;letter-spacing:1.05px;fill:#8b9690;font-weight:600}
+.value{font-size:24px;fill:#e4eee8;font-weight:650;letter-spacing:-.7px}
 .lang{font-size:10px;fill:#cbd5cf;font-weight:500}
 .pct{font-size:9px;fill:#84928a}
+.meta{font-size:9px;fill:#68756d;letter-spacing:.35px}
 </style>
-<text class="label" x="0.0" y="17">PUBLIC REPOS</text>
-<text class="value" x="0.0" y="49">5</text>
-<line x1="113.7" y1="5" x2="113.7" y2="58" stroke="#293b32" stroke-width="1"/>
-<text class="label" x="126.7" y="17">TOTAL STARS</text>
-<text class="value" x="126.7" y="49">1</text>
-<line x1="240.3" y1="5" x2="240.3" y2="58" stroke="#293b32" stroke-width="1"/>
-<text class="label" x="253.3" y="17">FOLLOWERS</text>
-<text class="value" x="253.3" y="49">2</text>
-<line x1="367.0" y1="5" x2="367.0" y2="58" stroke="#293b32" stroke-width="1"/>
-<text class="label" x="380.0" y="17">FORKS</text>
-<text class="value" x="380.0" y="49">0</text>
-<line x1="493.7" y1="5" x2="493.7" y2="58" stroke="#293b32" stroke-width="1"/>
-<text class="label" x="506.7" y="17">FOLLOWING</text>
-<text class="value" x="506.7" y="49">1</text>
-<line x1="620.3" y1="5" x2="620.3" y2="58" stroke="#293b32" stroke-width="1"/>
-<text class="label" x="633.3" y="17">PUBLIC GISTS</text>
-<text class="value" x="633.3" y="49">0</text>
-<line x1="0" y1="73" x2="760" y2="73" stroke="#293b32" stroke-width="1"/>
-<text class="label" x="0" y="94">LANGUAGE DISTRIBUTION · PUBLIC REPOSITORIES</text>
-<rect x="0.00" y="107" width="704.20" height="5" rx="2.5" fill="#34d399"/>
-<rect x="707.20" y="107" width="19.76" height="5" rx="2.5" fill="#22c55e"/>
-<rect x="729.96" y="107" width="15.00" height="5" rx="2.5" fill="#10b981"/>
-<rect x="747.96" y="107" width="7.03" height="5" rx="2.5" fill="#059669"/>
-<rect x="757.98" y="107" width="2.02" height="5" rx="2.5" fill="#047857"/>
-<circle cx="4.0" cy="137" r="3" fill="#34d399"/>
-<text class="lang" x="12.0" y="141">TypeScript</text>
-<text class="pct" x="144.0" y="141" text-anchor="end">94.0%</text>
-<circle cx="156.0" cy="137" r="3" fill="#22c55e"/>
-<text class="lang" x="164.0" y="141">HTML</text>
-<text class="pct" x="296.0" y="141" text-anchor="end">2.6%</text>
-<circle cx="308.0" cy="137" r="3" fill="#10b981"/>
-<text class="lang" x="316.0" y="141">JavaScript</text>
-<text class="pct" x="448.0" y="141" text-anchor="end">2.0%</text>
-<circle cx="460.0" cy="137" r="3" fill="#059669"/>
-<text class="lang" x="468.0" y="141">PLpgSQL</text>
-<text class="pct" x="600.0" y="141" text-anchor="end">0.9%</text>
-<circle cx="612.0" cy="137" r="3" fill="#047857"/>
-<text class="lang" x="620.0" y="141">Python</text>
-<text class="pct" x="752.0" y="141" text-anchor="end">0.3%</text>
+<rect x="0" y="0" width="34" height="2" rx="1" fill="#4ade80"/>
+<g transform="translate(0, 18)" fill="none" stroke="#4ade80" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h8l2 2h4v10H3z"/></g>
+<text class="label" x="25" y="26">PUBLIC REPOSITORIES</text>
+<text class="value" x="0" y="60">5</text>
+<line x1="174" y1="15" x2="174" y2="67" stroke="#263a2e" stroke-width="1"/>
+<g transform="translate(190, 18)" fill="none" stroke="#4ade80" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="m10 2 2.4 5 5.5.8-4 3.9.9 5.5-4.8-2.6-4.8 2.6.9-5.5-4-3.9 5.5-.8z"/></g>
+<text class="label" x="215" y="26">STARS EARNED</text>
+<text class="value" x="190" y="60">1</text>
+<line x1="364" y1="15" x2="364" y2="67" stroke="#263a2e" stroke-width="1"/>
+<g transform="translate(380, 18)" fill="none" stroke="#4ade80" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="3"/><path d="M1.5 17c.5-3 2.2-4.5 5.5-4.5s5 1.5 5.5 4.5M13 4.5a3 3 0 0 1 0 5.8M14 13c2.5.2 3.8 1.5 4.3 4"/></g>
+<text class="label" x="405" y="26">FOLLOWERS</text>
+<text class="value" x="380" y="60">2</text>
+<line x1="554" y1="15" x2="554" y2="67" stroke="#263a2e" stroke-width="1"/>
+<g transform="translate(570, 18)" fill="none" stroke="#4ade80" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="3"/><path d="M1.5 17c.5-3 2.2-4.5 5.5-4.5M14 8h5m-2.5-2.5L19 8l-2.5 2.5"/></g>
+<text class="label" x="595" y="26">FOLLOWING</text>
+<text class="value" x="570" y="60">1</text>
+<g transform="translate(0, 79)" fill="none" stroke="#4ade80" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="4" r="2"/><circle cx="15" cy="4" r="2"/><circle cx="10" cy="16" r="2"/><path d="M5 6v3a3 3 0 0 0 3 3h2m5-6v3a3 3 0 0 1-3 3h-2v2"/></g>
+<text class="label" x="25" y="87">REPOSITORY FORKS</text>
+<text class="value" x="0" y="121">0</text>
+<line x1="174" y1="76" x2="174" y2="128" stroke="#263a2e" stroke-width="1"/>
+<g transform="translate(190, 79)" fill="none" stroke="#4ade80" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h9l4 4v12H4zM13 2v4h4M7 10h7M7 14h7"/></g>
+<text class="label" x="215" y="87">PUBLIC GISTS</text>
+<text class="value" x="190" y="121">0</text>
+<line x1="364" y1="76" x2="364" y2="128" stroke="#263a2e" stroke-width="1"/>
+<g transform="translate(380, 79)" fill="none" stroke="#4ade80" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h3l2-6 4 12 2-6h5"/></g>
+<text class="label" x="405" y="87">PUBLIC EVENTS · RECENT</text>
+<text class="value" x="380" y="121">0</text>
+<line x1="554" y1="76" x2="554" y2="128" stroke="#263a2e" stroke-width="1"/>
+<g transform="translate(570, 79)" fill="none" stroke="#4ade80" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="m7 5-5 5 5 5m6-10 5 5-5 5m-2-12-2 14"/></g>
+<text class="label" x="595" y="87">ORIGINAL PROJECTS</text>
+<text class="value" x="570" y="121">4</text>
+<line x1="0" y1="143" x2="760" y2="143" stroke="#263a2e" stroke-width="1"/>
+<text class="label" x="0" y="162">LANGUAGE MIX · ORIGINAL PUBLIC REPOSITORIES</text>
+<rect x="0.00" y="174" width="702.81" height="5" rx="2.5" fill="#4ade80"/>
+<rect x="705.81" y="174" width="19.72" height="5" rx="2.5" fill="#22c55e"/>
+<rect x="728.53" y="174" width="14.97" height="5" rx="2.5" fill="#16a34a"/>
+<rect x="746.50" y="174" width="7.02" height="5" rx="2.5" fill="#15803d"/>
+<rect x="756.51" y="174" width="2.01" height="5" rx="2.5" fill="#166534"/>
+<circle cx="4.0" cy="196" r="3" fill="#4ade80"/>
+<text class="lang" x="12.0" y="200">TypeScript</text>
+<text class="pct" x="144.0" y="200" text-anchor="end">94.0%</text>
+<circle cx="156.0" cy="196" r="3" fill="#22c55e"/>
+<text class="lang" x="164.0" y="200">HTML</text>
+<text class="pct" x="296.0" y="200" text-anchor="end">2.6%</text>
+<circle cx="308.0" cy="196" r="3" fill="#16a34a"/>
+<text class="lang" x="316.0" y="200">JavaScript</text>
+<text class="pct" x="448.0" y="200" text-anchor="end">2.0%</text>
+<circle cx="460.0" cy="196" r="3" fill="#15803d"/>
+<text class="lang" x="468.0" y="200">PLpgSQL</text>
+<text class="pct" x="600.0" y="200" text-anchor="end">0.9%</text>
+<circle cx="612.0" cy="196" r="3" fill="#166534"/>
+<text class="lang" x="620.0" y="200">Python</text>
+<text class="pct" x="752.0" y="200" text-anchor="end">0.3%</text>
+<text class="meta" x="760" y="214" text-anchor="end">UPDATED 14 Dec 2026 · 08:30 UTC</text>
 </svg>
