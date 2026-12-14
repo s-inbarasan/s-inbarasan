@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import urllib.request
@@ -254,6 +255,15 @@ def generate_stats():
 
     top_languages = languages.most_common(5)
     language_total = sum(languages.values()) or 1
+
+    # Stable fingerprint for the change detector. Excludes the display timestamp.
+    fingerprint_payload = {
+        "metrics": metrics,
+        "languages": sorted(languages.items()),
+    }
+    stats_fingerprint = hashlib.sha256(
+        json.dumps(fingerprint_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     palette = ["#4ade80", "#22c55e", "#16a34a", "#15803d", "#166534"]
     updated = datetime.now(timezone.utc).strftime("%d %b %Y · %H:%M UTC")
 
@@ -261,6 +271,7 @@ def generate_stats():
         '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="226" viewBox="0 0 760 226" role="img" aria-labelledby="title desc">',
         '<title id="title">GitHub profile statistics for s-inbarasan</title>',
         '<desc id="desc">Automatically refreshed public GitHub metrics and programming language distribution.</desc>',
+        f'<metadata id="profile-stats-fingerprint">{stats_fingerprint}</metadata>',
         '<style>',
         'text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}',
         '.label{font-size:10px;letter-spacing:1.15px;fill:#8b9b90;font-weight:600}',
