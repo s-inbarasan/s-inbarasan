@@ -80,16 +80,13 @@ A small corner of the internet for my projects, experiments and progress.
 
 *These are tools I've been learning and using — not a claim that I've mastered all of them.*
 
-## github activity
+## activity & stats
 
 <div align="center">
 
-<img height="155" src="https://github-readme-stats.vercel.app/api?username=s-inbarasan&show_icons=true&hide_border=true&bg_color=0D1117&title_color=C9B88A&icon_color=C9B88A&text_color=C9D1D9" />
-<img height="155" src="https://github-readme-stats.vercel.app/api/top-langs/?username=s-inbarasan&layout=compact&hide_border=true&bg_color=0D1117&title_color=C9B88A&text_color=C9D1D9" />
+<img width="100%" src="./images/userstats.svg" alt="Automatically refreshed GitHub statistics, contributions, repositories and language distribution" />
 
-<br/>
-
-<img width="72%" src="https://streak-stats.demolab.com?user=s-inbarasan&hide_border=true&background=0D1117&ring=C9B88A&fire=C9B88A&currStreakLabel=C9B88A&sideLabels=C9D1D9&dates=8B949E" />
+<sub>Public GitHub data · refreshed daily by GitHub Actions</sub>
 
 </div>
 
