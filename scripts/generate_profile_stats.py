@@ -30,80 +30,91 @@ def font(path, size):
 
 
 def generate_banner():
-    width, height = 960, 240
-    frames = []
-    regular_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-    bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    title_font = font(bold_path, 62)
-    label_font = font(bold_path, 12)
-    sub_font = font(regular_path, 16)
-    micro_font = font(regular_path, 11)
-
-    # A restrained 4-second loop: a green signal travels along the baseline.
+    # Minimal name-only banner. Render at 2x, then downsample for crisp edges.
+    width, height = 1200, 300
+    scale = 2
+    W, H = width * scale, height * scale
     frame_count = 48
+    frames_rgb = []
+
+    font_candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+    ]
+    font_path = next((path for path in font_candidates if os.path.exists(path)), None)
+    if not font_path:
+        raise RuntimeError("A supported TrueType font is required to render the profile banner.")
+    title_font = ImageFont.truetype(font_path, 112 * scale)
+
+    # Static composition: deep forest-charcoal, restrained green geometry,
+    # and a single name lockup. Only the thin lower accent animates.
+    base = Image.new("RGB", (W, H), (7, 14, 10))
+    px = base.load()
+    for y in range(H):
+        for x in range(W):
+            nx = x / W
+            ny = y / H
+            glow = max(0.0, 1.0 - (((nx - 0.78) / 0.62) ** 2 + ((ny - 0.18) / 0.95) ** 2) ** 0.5)
+            edge = min(1.0, 0.25 + 0.75 * min(nx, 1 - nx) * 2)
+            px[x, y] = (
+                int(7 + glow * 3),
+                int(14 + glow * 15),
+                int(10 + glow * 7),
+            )
+
+    draw = ImageDraw.Draw(base)
+    # Very subtle corner geometry; leave the central wordmark completely clear.
+    line = (42, 79, 54)
+    faint = (25, 48, 33)
+    draw.rounded_rectangle((32*scale, 28*scale, W-32*scale, H-28*scale), radius=18*scale, outline=faint, width=scale)
+    draw.line((54*scale, 72*scale, 220*scale, 72*scale), fill=line, width=scale)
+    draw.line((W-220*scale, H-72*scale, W-54*scale, H-72*scale), fill=line, width=scale)
+    draw.arc((W-210*scale, 36*scale, W-70*scale, 176*scale), start=205, end=330, fill=faint, width=scale)
+    draw.arc((70*scale, H-176*scale, 210*scale, H-36*scale), start=25, end=150, fill=faint, width=scale)
+
+    name = "INBARASAN S"
+    bbox = draw.textbbox((0, 0), name, font=title_font, stroke_width=0)
+    text_w = bbox[2] - bbox[0]
+    text_h = bbox[3] - bbox[1]
+    text_x = (W - text_w) // 2
+    text_y = (H - text_h) // 2 - bbox[1] - 4*scale
+
+    # Subtle static shadow for contrast, not a glow; glyph edges stay sharp.
+    draw.text((text_x + 2*scale, text_y + 3*scale), name, font=title_font, fill=(4, 9, 6))
+    draw.text((text_x, text_y), name, font=title_font, fill=(239, 246, 240))
+
+    # Prepare one shared palette to prevent frame-to-frame colour flicker.
+    palette_source = base.resize((256, 1))
+    palette_image = palette_source.convert("P", palette=Image.Palette.ADAPTIVE, colors=256)
+
     for frame in range(frame_count):
-        image = Image.new("RGB", (width, height), (9, 16, 12))
-        pixels = image.load()
-        for y in range(height):
-            for x in range(width):
-                glow = max(0.0, 1.0 - (((x - 790) / 520) ** 2 + ((y - 15) / 250) ** 2) ** 0.5)
-                pixels[x, y] = (
-                    int(9 + glow * 2),
-                    int(16 + glow * 16),
-                    int(12 + glow * 8),
-                )
+        image = base.copy()
+        d = ImageDraw.Draw(image)
+        y = H - 45*scale
+        # A slow, thin emerald signal glides along the bottom edge.
+        track_left = 92*scale
+        track_right = W - 92*scale
+        d.line((track_left, y, track_right, y), fill=(28, 55, 36), width=2*scale)
+        progress = frame / frame_count
+        head = track_left + int(progress * (track_right - track_left))
+        trail = 170*scale
+        d.line((max(track_left, head-trail), y, head, y), fill=(74, 222, 128), width=2*scale)
+        d.ellipse((head-3*scale, y-3*scale, head+3*scale, y+3*scale), fill=(176, 255, 198))
+        # Supersampling keeps typography and all static edges clean.
+        image = image.resize((width, height), Image.Resampling.LANCZOS)
+        frames_rgb.append(image)
 
-        draw = ImageDraw.Draw(image, "RGBA")
-
-        # Quiet technical grid, intentionally low contrast.
-        for x in range(32, width, 48):
-            draw.line((x, 24, x, 216), fill=(80, 125, 96, 15), width=1)
-        for y in range(24, 216, 32):
-            draw.line((32, y, width - 32, y), fill=(80, 125, 96, 13), width=1)
-
-        # Abstract circuit traces on the right, kept behind the typography.
-        trace = (77, 150, 101, 44)
-        draw.line((720, 48, 852, 48, 882, 78), fill=trace, width=1)
-        draw.line((758, 66, 858, 66, 900, 108), fill=trace, width=1)
-        draw.line((800, 86, 866, 86, 914, 134), fill=trace, width=1)
-        for cx, cy in [(852, 48), (858, 66), (866, 86), (882, 78), (900, 108), (914, 134)]:
-            draw.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=(90, 180, 115, 90))
-
-        # Editorial identity lockup.
-        draw.rounded_rectangle((58, 47, 91, 50), radius=1, fill=(74, 222, 128, 230))
-        draw.text((103, 39), "ENGINEERING / PERSONAL PROFILE", font=label_font, fill=(129, 163, 139, 255))
-        draw.text((56, 83), "INBARASAN S", font=title_font, fill=(235, 242, 236, 255), stroke_width=0)
-        draw.text((61, 157), "ELECTRONICS & COMMUNICATION ENGINEERING", font=sub_font, fill=(167, 184, 172, 255))
-        draw.text((61, 190), "EMBEDDED SYSTEMS   /   AI   /   SEMICONDUCTORS", font=micro_font, fill=(111, 145, 119, 255))
-
-        # Baseline and travelling signal; seamless wrap.
-        line_y = 222
-        draw.line((58, line_y, 902, line_y), fill=(51, 78, 59, 180), width=1)
-        travel = (frame / frame_count) * 844
-        segment_start = 58 + travel
-        segment_end = min(902, segment_start + 150)
-        draw.line((segment_start, line_y, segment_end, line_y), fill=(74, 222, 128, 245), width=2)
-        if segment_start > 902:
-            wrapped_end = 58 + (segment_start - 902)
-            draw.line((58, line_y, min(902, wrapped_end), line_y), fill=(74, 222, 128, 245), width=2)
-
-        # Small pulse at the leading edge.
-        pulse_x = 58 + (travel % 844)
-        glow_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-        glow_draw = ImageDraw.Draw(glow_layer)
-        glow_draw.ellipse((pulse_x - 8, line_y - 8, pulse_x + 8, line_y + 8), fill=(74, 222, 128, 65))
-        glow_layer = glow_layer.filter(ImageFilter.GaussianBlur(5))
-        image = Image.alpha_composite(image.convert("RGBA"), glow_layer)
-        final_draw = ImageDraw.Draw(image)
-        final_draw.ellipse((pulse_x - 2, line_y - 2, pulse_x + 2, line_y + 2), fill=(151, 255, 185, 255))
-        frames.append(image.convert("P", palette=Image.Palette.ADAPTIVE, colors=128))
-
+    # Quantize every frame against the same palette; no text shimmer/flicker.
+    frames = [
+        frame.quantize(palette=palette_image, dither=Image.Dither.NONE)
+        for frame in frames_rgb
+    ]
     os.makedirs("images", exist_ok=True)
     frames[0].save(
         "images/profile-banner.gif",
         save_all=True,
         append_images=frames[1:],
-        duration=80,
+        duration=70,
         loop=0,
         optimize=True,
         disposal=2,
