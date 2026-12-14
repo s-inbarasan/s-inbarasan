@@ -30,15 +30,16 @@ def font(path, size):
 
 
 def generate_banner():
-    # Matrix-rain terminal banner. The name is rendered last on a protected,
-    # quiet central field so the animated code never competes with the wordmark.
+    # Vivid Matrix-rain banner with a clean, glowing wordmark and no nameplate/frame.
     import random
+    from PIL import ImageFilter
 
     width, height = 1200, 300
     scale = 2
     W, H = width * scale, height * scale
     frame_count = 48
     rng = random.Random(241214)
+
     font_candidates = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
@@ -47,8 +48,8 @@ def generate_banner():
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
         "/usr/share/fonts/truetype/liberation2/LiberationMono-Regular.ttf",
     ]
-    font_path = next((path for path in font_candidates if os.path.exists(path)), None)
-    mono_path = next((path for path in mono_candidates if os.path.exists(path)), None)
+    font_path = next((p for p in font_candidates if os.path.exists(p)), None)
+    mono_path = next((p for p in mono_candidates if os.path.exists(p)), None)
     if not font_path or not mono_path:
         raise RuntimeError("Supported TrueType fonts are required to render the profile banner.")
 
@@ -56,31 +57,29 @@ def generate_banner():
     digit_font = ImageFont.truetype(mono_path, 13 * scale)
     small_digit_font = ImageFont.truetype(mono_path, 10 * scale)
 
-    # Smooth near-black green field, without the old incomplete frame/corner ornaments.
+    # Deep green-black base with a subtle emerald center lift.
     base = Image.new("RGB", (W, H))
-    pixels = base.load()
+    px = base.load()
     for y in range(H):
         ny = y / H
         for x in range(W):
             nx = x / W
-            vignette = max(0.0, 1.0 - abs(nx - 0.5) * 0.72 - abs(ny - 0.5) * 0.30)
-            pixels[x, y] = (
-                int(3 + vignette * 3),
-                int(8 + vignette * 8),
-                int(6 + vignette * 5),
+            center = max(0.0, 1.0 - abs(nx - 0.5) * 1.25 - abs(ny - 0.5) * 0.55)
+            px[x, y] = (
+                int(1 + center * 1),
+                int(5 + center * 12),
+                int(3 + center * 5),
             )
 
-    # Fixed stream layout; each column has its own speed, length and phase.
-    column_step = 27 * scale
+    # Dense columns of falling digits; vivid heads, emerald trails, dark green tails.
     streams = []
-    for x in range(22 * scale, W - 12 * scale, column_step):
+    for x in range(16 * scale, W - 8 * scale, 22 * scale):
         streams.append({
             "x": x + rng.randint(-5, 5) * scale,
             "phase": rng.randint(-H, H),
             "speed": rng.randint(3, 8) * scale,
-            "length": rng.randint(7, 19),
-            "chars": [str(rng.randrange(10)) for _ in range(24)],
-            "bright": rng.choice([0, 0, 0, 1]),
+            "length": rng.randint(9, 23),
+            "chars": [str(rng.randrange(10)) for _ in range(28)],
         })
 
     name = "INBARASAN S"
@@ -88,13 +87,13 @@ def generate_banner():
     bbox = measure.textbbox((0, 0), name, font=title_font)
     text_w, text_h = bbox[2] - bbox[0], bbox[3] - bbox[1]
     text_x = (W - text_w) // 2
-    text_y = (H - text_h) // 2 - bbox[1] - 4 * scale
+    text_y = (H - text_h) // 2 - bbox[1] - 3 * scale
 
-    # Keep a generous clear zone around the name; streams remain visible at the sides.
-    safe_left = text_x - 54 * scale
-    safe_right = text_x + text_w + 54 * scale
-    safe_top = text_y - 34 * scale
-    safe_bottom = text_y + text_h + 34 * scale
+    # Keep a generous quiet zone behind the lettering, but do not draw a panel or border.
+    safe_left = text_x - 42 * scale
+    safe_right = text_x + text_w + 42 * scale
+    safe_top = text_y - 30 * scale
+    safe_bottom = text_y + text_h + 30 * scale
 
     frames = []
     for frame_index in range(frame_count):
@@ -103,55 +102,45 @@ def generate_banner():
 
         for stream_index, stream in enumerate(streams):
             x = stream["x"]
-            head_y = (stream["phase"] + frame_index * stream["speed"]) % (H + 220 * scale) - 110 * scale
+            head_y = (stream["phase"] + frame_index * stream["speed"]) % (H + 240 * scale) - 120 * scale
             for offset in range(stream["length"]):
-                y = head_y - offset * 17 * scale
+                y = head_y - offset * 15 * scale
                 if y < -24 * scale or y > H + 12 * scale:
                     continue
-
-                # Softly suppress the code in the wordmark's protected area.
-                in_name_zone = safe_left <= x <= safe_right and safe_top <= y <= safe_bottom
-                if in_name_zone:
+                if safe_left <= x <= safe_right and safe_top <= y <= safe_bottom:
                     continue
 
-                char_index = (offset + frame_index // 3 + stream_index) % len(stream["chars"])
-                digit = stream["chars"][char_index]
+                digit = stream["chars"][(offset + frame_index // 2 + stream_index) % 28]
                 if offset == 0:
-                    color = (116, 255, 160)
-                    use_font = digit_font
-                elif offset < 3:
-                    color = (48, 174, 91)
-                    use_font = digit_font
+                    color, font = (105, 255, 145), digit_font
+                elif offset < 4:
+                    color, font = (35, 225, 105), digit_font
                 else:
-                    fade = max(0.12, 1.0 - offset / stream["length"])
-                    color = (int(15 * fade), int(92 * fade), int(43 * fade))
-                    use_font = small_digit_font
+                    fade = max(0.16, 1.0 - offset / stream["length"])
+                    color, font = (int(8 * fade), int(150 * fade), int(55 * fade)), small_digit_font
+                d.text((x, int(y)), digit, font=font, fill=color)
 
-                # Slightly varied opacity/brightness creates depth, not a solid wall of text.
-                d.text((x, int(y)), digit, font=use_font, fill=color)
+        # Build a soft emerald halo, then redraw the wordmark sharply on top.
+        glow_mask = Image.new("L", (W, H), 0)
+        gm = ImageDraw.Draw(glow_mask)
+        gm.text((text_x, text_y), name, font=title_font, fill=210)
+        glow = Image.new("RGBA", (W, H), (20, 255, 105, 0))
+        glow.putalpha(glow_mask.filter(ImageFilter.GaussianBlur(19 * scale)))
+        image = Image.alpha_composite(image.convert("RGBA"), glow)
 
-        # Very restrained dark backing under the name ensures reliable contrast.
-        backing = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        bd = ImageDraw.Draw(backing)
-        bd.rounded_rectangle(
-            (safe_left, safe_top, safe_right, safe_bottom),
-            radius=18 * scale,
-            fill=(2, 8, 5, 150),
-            outline=(28, 74, 43, 105),
-            width=scale,
-        )
-        image = Image.alpha_composite(image.convert("RGBA"), backing).convert("RGB")
+        tight_glow = Image.new("RGBA", (W, H), (75, 255, 135, 0))
+        tight_glow.putalpha(glow_mask.filter(ImageFilter.GaussianBlur(5 * scale)))
+        image = Image.alpha_composite(image, tight_glow)
 
-        # Crisp, static foreground typography: no glow, blur, or frame-to-frame movement.
+        # Crisp foreground lettering; no surrounding frame, box, outline or backing.
         d = ImageDraw.Draw(image)
-        d.text((text_x + scale, text_y + 2 * scale), name, font=title_font, fill=(0, 3, 1))
-        d.text((text_x, text_y), name, font=title_font, fill=(238, 248, 240))
+        d.text((text_x, text_y), name, font=title_font, fill=(238, 255, 243),
+               stroke_width=1 * scale, stroke_fill=(165, 255, 190, 255))
 
-        # Supersample for sharp text and smooth digital rain.
-        image = image.resize((width, height), Image.Resampling.LANCZOS)
+        image = image.convert("RGB").resize((width, height), Image.Resampling.LANCZOS)
         frames.append(image)
 
-    # One shared palette and no dithering prevent flicker between animated frames.
+    # A shared palette and no dithering keep the lettering stable across the loop.
     palette_source = frames[0].resize((256, 1))
     palette_image = palette_source.convert("P", palette=Image.Palette.ADAPTIVE, colors=256)
     indexed = [
