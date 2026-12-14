@@ -80,13 +80,13 @@ A small corner of the internet for my projects, experiments and progress.
 
 *These are tools I've been learning and using — not a claim that I've mastered all of them.*
 
-## activity & stats
+## github activity
 
 <div align="center">
 
-<img width="100%" src="./images/userstats.svg" alt="Automatically refreshed GitHub statistics, contributions, repositories and language distribution" />
+<img width="760" src="./images/userstats.svg" alt="GitHub statistics and language distribution, refreshed daily" />
 
-<sub>Public GitHub data · refreshed daily by GitHub Actions</sub>
+<sub>public repository data · refreshed daily</sub>
 
 </div>
 
