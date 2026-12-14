@@ -30,7 +30,7 @@ def font(path, size):
 
 
 def generate_banner():
-    # Rich GitHub-green Matrix rain with a minimal white wordmark glow.
+    # Matrix rain with a custom Orbitron neon wordmark; no plate, panel or frame.
     import random
     from PIL import ImageFilter
 
@@ -40,24 +40,39 @@ def generate_banner():
     frame_count = 48
     rng = random.Random(241214)
 
-    font_candidates = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
-    ]
+    # Use Orbitron for a sharper futuristic logo face; retain a local fallback.
+    orbitron_path = "/tmp/Orbitron-Variable.ttf"
+    if not os.path.exists(orbitron_path):
+        try:
+            font_url = "https://raw.githubusercontent.com/google/fonts/main/ofl/orbitron/Orbitron%5Bwght%5D.ttf"
+            request = urllib.request.Request(font_url, headers={"User-Agent": "profile-banner-generator"})
+            with urllib.request.urlopen(request, timeout=25) as response:
+                with open(orbitron_path, "wb") as font_file:
+                    font_file.write(response.read())
+        except Exception:
+            orbitron_path = ""
+
+    if orbitron_path and os.path.exists(orbitron_path):
+        title_font = ImageFont.truetype(orbitron_path, 104 * scale)
+        try:
+            title_font.set_variation_by_axes([800])
+        except Exception:
+            pass
+    else:
+        fallback = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        title_font = ImageFont.truetype(fallback, 104 * scale)
+
     mono_candidates = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
         "/usr/share/fonts/truetype/liberation2/LiberationMono-Regular.ttf",
     ]
-    font_path = next((p for p in font_candidates if os.path.exists(p)), None)
     mono_path = next((p for p in mono_candidates if os.path.exists(p)), None)
-    if not font_path or not mono_path:
-        raise RuntimeError("Supported TrueType fonts are required to render the profile banner.")
-
-    title_font = ImageFont.truetype(font_path, 112 * scale)
+    if not mono_path:
+        raise RuntimeError("A monospace TrueType font is required to render the profile banner.")
     digit_font = ImageFont.truetype(mono_path, 13 * scale)
     small_digit_font = ImageFont.truetype(mono_path, 10 * scale)
 
-    # Near-black charcoal/green background, with a restrained deep-emerald center.
+    # Preserve the existing dark green background and saturated Matrix rain palette.
     base = Image.new("RGB", (W, H))
     px = base.load()
     for y in range(H):
@@ -69,16 +84,16 @@ def generate_banner():
 
     name = "INBARASAN S"
     measure = ImageDraw.Draw(base)
-    bbox = measure.textbbox((0, 0), name, font=title_font)
+    bbox = measure.textbbox((0, 0), name, font=title_font, stroke_width=2 * scale)
     text_w, text_h = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    text_x = (W - text_w) // 2
-    text_y = (H - text_h) // 2 - bbox[1] - 3 * scale
+    text_x = (W - text_w) // 2 - bbox[0]
+    text_y = (H - text_h) // 2 - bbox[1]
 
-    # Suppress rain only around the actual letter shapes, not a rectangular central zone.
+    # Protect only the glyph silhouette from rain, not a rectangular nameplate area.
     letter_mask = Image.new("L", (W, H), 0)
     lm = ImageDraw.Draw(letter_mask)
     lm.text((text_x, text_y), name, font=title_font, fill=255)
-    rain_mask = letter_mask.filter(ImageFilter.MaxFilter(11 * scale + 1))
+    rain_mask = letter_mask.filter(ImageFilter.MaxFilter(13 * scale + 1))
 
     streams = []
     for x in range(14 * scale, W - 8 * scale, 21 * scale):
@@ -102,7 +117,6 @@ def generate_banner():
                 y = int(head_y - offset * 15 * scale)
                 if y < -24 * scale or y > H + 12 * scale:
                     continue
-                # Check the local letter-shaped mask only; no rectangular exclusion zone.
                 mx = min(W - 1, max(0, x + 5 * scale))
                 my = min(H - 1, max(0, y + 10 * scale))
                 if rain_mask.getpixel((mx, my)) > 12:
@@ -110,27 +124,33 @@ def generate_banner():
 
                 digit = stream["chars"][(offset + frame_index // 2 + stream_index) % 30]
                 if offset == 0:
-                    color, font = (105, 255, 145), digit_font
+                    color, font = (90, 255, 145), digit_font
                 elif offset < 4:
                     color, font = (0, 205, 88), digit_font
                 else:
                     fade = max(0.22, 1.0 - offset / stream["length"])
-                    color = (0, int(125 * fade), int(58 * fade))
-                    font = small_digit_font
+                    color, font = (0, int(125 * fade), int(58 * fade)), small_digit_font
                 d.text((x, y), digit, font=font, fill=color)
 
-        # Minimal soft white halo with a faint GitHub-green edge; no plate, border or box.
-        white_halo = Image.new("RGBA", (W, H), (225, 255, 235, 0))
-        white_halo.putalpha(letter_mask.filter(ImageFilter.GaussianBlur(5 * scale)))
-        image = Image.alpha_composite(image.convert("RGBA"), white_halo)
+        # Neon sign treatment: broad green spill, tight green aura, bright inner tube.
+        glow_mask = Image.new("L", (W, H), 0)
+        gm = ImageDraw.Draw(glow_mask)
+        gm.text((text_x, text_y), name, font=title_font, fill=255)
 
-        green_halo = Image.new("RGBA", (W, H), (35, 210, 105, 0))
-        green_halo.putalpha(letter_mask.filter(ImageFilter.GaussianBlur(13 * scale)))
-        image = Image.alpha_composite(image, green_halo)
+        outer = Image.new("RGBA", (W, H), (0, 255, 92, 0))
+        outer.putalpha(glow_mask.filter(ImageFilter.GaussianBlur(22 * scale)).point(lambda p: int(p * 0.52)))
+        image = Image.alpha_composite(image.convert("RGBA"), outer)
 
-        # Bright, clean white lettering; no stroke or enclosing shape.
+        inner_glow = Image.new("RGBA", (W, H), (55, 255, 125, 0))
+        inner_glow.putalpha(glow_mask.filter(ImageFilter.GaussianBlur(8 * scale)).point(lambda p: int(p * 0.78)))
+        image = Image.alpha_composite(image, inner_glow)
+
+        # Draw a green neon tube with a luminous pale-green core for legibility.
         d = ImageDraw.Draw(image)
-        d.text((text_x, text_y), name, font=title_font, fill=(247, 255, 249))
+        d.text((text_x, text_y), name, font=title_font, fill=(0, 255, 105),
+               stroke_width=3 * scale, stroke_fill=(0, 220, 88))
+        d.text((text_x, text_y), name, font=title_font, fill=(225, 255, 235),
+               stroke_width=1 * scale, stroke_fill=(160, 255, 190))
 
         image = image.convert("RGB").resize((width, height), Image.Resampling.LANCZOS)
         frames.append(image)
