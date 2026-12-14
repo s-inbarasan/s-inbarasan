@@ -18,8 +18,8 @@ text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 <text class="value" x="388" y="58">1</text>
 <text class="label" x="582" y="25">STARS ON OWN REPOS</text>
 <text class="value" x="582" y="58">2</text>
-<text class="label" x="0" y="91">CONTRIBUTIONS · 365 DAYS</text>
-<text class="value" x="0" y="124">136</text>
+<text class="label" x="0" y="91">PUBLIC CONTRIBUTIONS · 365D</text>
+<text class="value" x="0" y="124">137</text>
 <text class="label" x="194" y="91">REPOS WITH CONTRIBUTIONS</text>
 <text class="value" x="194" y="124">6</text>
 <text class="label" x="388" y="91">FORKS OF OWN REPOS</text>
@@ -55,5 +55,5 @@ text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 <circle cx="612.0" cy="198" r="3" fill="#166534"/>
 <text class="lang" x="620.0" y="202">PLpgSQL</text>
 <text class="pct" x="752.0" y="202" text-anchor="end">0.8%</text>
-<text class="meta" x="760" y="222" text-anchor="end">UPDATED 14 Dec 2026 · 11:46 UTC</text>
+<text class="meta" x="760" y="222" text-anchor="end">UPDATED 14 Dec 2026 · 11:47 UTC</text>
 </svg>
