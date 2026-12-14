@@ -4,7 +4,7 @@
 
 <br/>
 
-[portfolio](https://inbarasan-portfolio.vercel.app/) &nbsp;·&nbsp; [projects](https://github.com/s-inbarasan?tab=repositories) &nbsp;·&nbsp; [email](mailto:s.inbarasan.zv@gmail.com)
+[portfolio](https://cook-inbarasan.vercel.app/) &nbsp;·&nbsp; [projects](https://github.com/s-inbarasan?tab=repositories) &nbsp;·&nbsp; [email](mailto:s.inbarasan.zv@gmail.com)
 
 </div>
 
@@ -54,7 +54,7 @@ A cybersecurity learning platform with structured modules, quizzes, learner prog
 
 A small corner of the internet for my projects, experiments and progress.
 
-[**Visit portfolio ↗**](https://inbarasan-portfolio.vercel.app/)
+[**Visit portfolio ↗**](https://cook-inbarasan.vercel.app/)
 
 </td>
 </tr>
@@ -130,11 +130,11 @@ A browser-based name-pairing ritual with local-only readings and shareable resul
 
 <div align="center">
 
-<a href="https://www.buymeacoffee.com/inbarasan"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="48" /></a>
+<a href="https://buymeacoffee.com/inbarasan"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="48" /></a>
 
 <br/><br/>
 
-[portfolio](https://inbarasan-portfolio.vercel.app/) &nbsp;·&nbsp; [GitHub](https://github.com/s-inbarasan)
+[portfolio](https://cook-inbarasan.vercel.app/) &nbsp;·&nbsp; [GitHub](https://github.com/s-inbarasan)
 
 <sub>no big claims. just learning and putting the work in.</sub>
 
