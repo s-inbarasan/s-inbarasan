@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="100%" src="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/profile-banner.gif?v=4" alt="Animated Matrix terminal banner with INBARASAN S" />
+<img width="100%" src="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/profile-banner.gif?v=6" alt="Animated Matrix terminal banner with INBARASAN S" />
 
 <br/>
 
@@ -30,7 +30,7 @@ I like figuring out how things work — whether that's a circuit, a bit of code,
 
 A tool for turning synced song lyrics into short, shareable videos. Made to keep the lyric-edit process simple.
 
-[**Open project ↗**](https://lyric-drop.vercel.app/)
+[**Live site ↗**](https://lyric-drop.vercel.app/) · [**Source ↗**](https://github.com/s-inbarasan/LyricDrop)
 
 <sub>React · Vite · LRCLIB</sub>
 
@@ -130,11 +130,17 @@ A browser-based name-pairing ritual with local-only readings and shareable resul
 
 <div align="center">
 
+### Support
+
 <a href="https://buymeacoffee.com/inbarasan"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="48" /></a>
 
-<br/><br/>
+<br/><br/><br/>
 
-[portfolio](https://cook-inbarasan.vercel.app/) &nbsp;·&nbsp; [GitHub](https://github.com/s-inbarasan)
+### Elsewhere
+
+[Portfolio](https://cook-inbarasan.vercel.app/) &nbsp;&nbsp;·&nbsp;&nbsp; [GitHub Profile](https://github.com/s-inbarasan)
+
+<br/>
 
 <sub>no big claims. just learning and putting the work in.</sub>
 
