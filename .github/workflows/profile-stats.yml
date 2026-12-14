@@ -1,13 +1,13 @@
-name: Update profile statistics
+name: Refresh profile stats
 
 on:
   schedule:
-    - cron: "20 0 * * *"
+    - cron: "17 0 * * *"
   workflow_dispatch:
   push:
     paths:
       - ".github/workflows/profile-stats.yml"
-      - "README.md"
+      - "scripts/generate_profile_stats.py"
 
 permissions:
   contents: write
@@ -21,17 +21,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out profile repository
-        uses: actions/checkout@v6
-        with:
-          ref: main
-
-      - name: Generate profile statistics
-        uses: cicirello/user-statistician@v1
-        with:
-          colors: dark-dimmed
-          include-title: false
-          max-languages: 6
-          image-file: images/userstats.svg
-          commit-and-push: true
+        uses: actions/checkout@v4
+      - name: Generate compact statistics SVG
+        run: python scripts/generate_profile_stats.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit updated statistics
+        run: |
+          if git diff --quiet -- images/userstats.svg; then
+            echo "Statistics are unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/userstats.svg
+          git commit -m "chore: refresh profile statistics"
+          git push
