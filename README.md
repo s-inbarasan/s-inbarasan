@@ -108,9 +108,9 @@ A browser-based name-pairing ritual with local-only readings and shareable resul
 
 <div align="center">
 
-<img width="760" src="./images/userstats.svg" alt="GitHub public profile metrics and language distribution, refreshed daily" />
+<img width="760" src="./images/userstats.svg" alt="GitHub public profile metrics and language distribution, updated when metrics change" />
 
-<sub>Live public-profile snapshot · automatically refreshed daily</sub>
+<sub>Public-profile snapshot · checked every 15 minutes and regenerated only when metrics change</sub>
 
 </div>
 
