@@ -181,32 +181,24 @@ def generate_banner():
     )
 
 def generate_stats():
-    user = get_json(f"{API}/users/{USERNAME}")
-    repos = []
-    page = 1
-    while True:
-        batch = get_json(f"{API}/users/{USERNAME}/repos?type=owner&per_page=100&page={page}")
-        if not batch:
-            break
-        repos.extend(batch)
-        if len(batch) < 100:
-            break
-        page += 1
-
-    public_repos = [repo for repo in repos if not repo.get("private")]
-    original_repos = [repo for repo in public_repos if not repo.get("fork")]
-    stars = sum(repo.get("stargazers_count", 0) for repo in original_repos)
-    forks = sum(repo.get("forks_count", 0) for repo in original_repos)
-
-    languages = Counter()
-    for repo in original_repos:
-        if repo.get("languages_url"):
-            languages.update(get_json(repo["languages_url"]))
-
-    # Query GitHub's contribution collection for genuine account activity.
+    # Fetch every displayed metric from GitHub GraphQL in one paginated query.
     graphql_query = """
-    query($login: String!, $from: DateTime!, $to: DateTime!) {
+    query($login: String!, $from: DateTime!, $to: DateTime!, $after: String) {
       user(login: $login) {
+        followers(first: 1) { totalCount }
+        following(first: 1) { totalCount }
+        repositories(affiliations: [OWNER], privacy: PUBLIC, first: 100, after: $after) {
+          totalCount
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            isFork
+            stargazerCount
+            forkCount
+            languages(first: 100) {
+              edges { size node { name } }
+            }
+          }
+        }
         contributionsCollection(from: $from, to: $to) {
           totalCommitContributions
           totalIssueContributions
@@ -220,22 +212,53 @@ def generate_stats():
     now = datetime.now(timezone.utc)
     from_date = (now - timedelta(days=365)).isoformat(timespec="seconds").replace("+00:00", "Z")
     to_date = now.isoformat(timespec="seconds").replace("+00:00", "Z")
-    graphql_request = urllib.request.Request(
-        "https://api.github.com/graphql",
-        data=json.dumps({"query": graphql_query, "variables": {"login": USERNAME, "from": from_date, "to": to_date}}).encode("utf-8"),
-        headers={
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {TOKEN}",
-            "User-Agent": "profile-stats-generator",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(graphql_request, timeout=30) as response:
-        contribution_data = json.load(response)
-    if contribution_data.get("errors"):
-        raise RuntimeError(f"GitHub contribution query failed: {contribution_data['errors']}")
-    collection = contribution_data["data"]["user"]["contributionsCollection"]
+    all_repos = []
+    after = None
+    user_data = None
+    collection = None
+
+    while True:
+        graphql_request = urllib.request.Request(
+            "https://api.github.com/graphql",
+            data=json.dumps({
+                "query": graphql_query,
+                "variables": {
+                    "login": USERNAME,
+                    "from": from_date,
+                    "to": to_date,
+                    "after": after,
+                },
+            }).encode("utf-8"),
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {TOKEN}",
+                "User-Agent": "profile-stats-generator",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(graphql_request, timeout=30) as response:
+            graphql_data = json.load(response)
+        if graphql_data.get("errors") or not graphql_data.get("data", {}).get("user"):
+            raise RuntimeError(f"GitHub GraphQL query failed: {graphql_data.get('errors', graphql_data)}")
+
+        user_data = graphql_data["data"]["user"]
+        repo_connection = user_data["repositories"]
+        all_repos.extend(repo_connection["nodes"])
+        collection = user_data["contributionsCollection"]
+        if not repo_connection["pageInfo"]["hasNextPage"]:
+            break
+        after = repo_connection["pageInfo"]["endCursor"]
+
+    original_repos = [repo for repo in all_repos if not repo["isFork"]]
+    stars = sum(repo["stargazerCount"] for repo in original_repos)
+    forks = sum(repo["forkCount"] for repo in original_repos)
+
+    languages = Counter()
+    for repo in original_repos:
+        for edge in repo["languages"]["edges"]:
+            languages[edge["node"]["name"]] += edge["size"]
+
     contributions = sum([
         collection["totalCommitContributions"],
         collection["totalIssueContributions"],
@@ -244,9 +267,9 @@ def generate_stats():
     ])
 
     metrics = [
-        ("PUBLIC REPOSITORIES", user.get("public_repos", len(public_repos))),
-        ("FOLLOWERS", user.get("followers", 0)),
-        ("FOLLOWING", user.get("following", 0)),
+        ("PUBLIC REPOSITORIES", user_data["repositories"]["totalCount"]),
+        ("FOLLOWERS", user_data["followers"]["totalCount"]),
+        ("FOLLOWING", user_data["following"]["totalCount"]),
         ("STARS ON OWN REPOS", stars),
         ("PUBLIC CONTRIBUTIONS · 365D", contributions),
         ("REPOS WITH CONTRIBUTIONS", collection["totalRepositoriesWithContributedCommits"]),
