@@ -30,96 +30,144 @@ def font(path, size):
 
 
 def generate_banner():
-    # Minimal name-only banner. Render at 2x, then downsample for crisp edges.
+    # Matrix-rain terminal banner. The name is rendered last on a protected,
+    # quiet central field so the animated code never competes with the wordmark.
+    import random
+
     width, height = 1200, 300
     scale = 2
     W, H = width * scale, height * scale
     frame_count = 48
-    frames_rgb = []
-
+    rng = random.Random(241214)
     font_candidates = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
     ]
+    mono_candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationMono-Regular.ttf",
+    ]
     font_path = next((path for path in font_candidates if os.path.exists(path)), None)
-    if not font_path:
-        raise RuntimeError("A supported TrueType font is required to render the profile banner.")
-    title_font = ImageFont.truetype(font_path, 112 * scale)
+    mono_path = next((path for path in mono_candidates if os.path.exists(path)), None)
+    if not font_path or not mono_path:
+        raise RuntimeError("Supported TrueType fonts are required to render the profile banner.")
 
-    # Static composition: deep forest-charcoal, restrained green geometry,
-    # and a single name lockup. Only the thin lower accent animates.
-    base = Image.new("RGB", (W, H), (7, 14, 10))
-    px = base.load()
+    title_font = ImageFont.truetype(font_path, 112 * scale)
+    digit_font = ImageFont.truetype(mono_path, 13 * scale)
+    small_digit_font = ImageFont.truetype(mono_path, 10 * scale)
+
+    # Smooth near-black green field, without the old incomplete frame/corner ornaments.
+    base = Image.new("RGB", (W, H))
+    pixels = base.load()
     for y in range(H):
+        ny = y / H
         for x in range(W):
             nx = x / W
-            ny = y / H
-            glow = max(0.0, 1.0 - (((nx - 0.78) / 0.62) ** 2 + ((ny - 0.18) / 0.95) ** 2) ** 0.5)
-            edge = min(1.0, 0.25 + 0.75 * min(nx, 1 - nx) * 2)
-            px[x, y] = (
-                int(7 + glow * 3),
-                int(14 + glow * 15),
-                int(10 + glow * 7),
+            vignette = max(0.0, 1.0 - abs(nx - 0.5) * 0.72 - abs(ny - 0.5) * 0.30)
+            pixels[x, y] = (
+                int(3 + vignette * 3),
+                int(8 + vignette * 8),
+                int(6 + vignette * 5),
             )
 
-    draw = ImageDraw.Draw(base)
-    # Very subtle corner geometry; leave the central wordmark completely clear.
-    line = (42, 79, 54)
-    faint = (25, 48, 33)
-    draw.rounded_rectangle((32*scale, 28*scale, W-32*scale, H-28*scale), radius=18*scale, outline=faint, width=scale)
-    draw.line((54*scale, 72*scale, 220*scale, 72*scale), fill=line, width=scale)
-    draw.line((W-220*scale, H-72*scale, W-54*scale, H-72*scale), fill=line, width=scale)
-    draw.arc((W-210*scale, 36*scale, W-70*scale, 176*scale), start=205, end=330, fill=faint, width=scale)
-    draw.arc((70*scale, H-176*scale, 210*scale, H-36*scale), start=25, end=150, fill=faint, width=scale)
+    # Fixed stream layout; each column has its own speed, length and phase.
+    column_step = 27 * scale
+    streams = []
+    for x in range(22 * scale, W - 12 * scale, column_step):
+        streams.append({
+            "x": x + rng.randint(-5, 5) * scale,
+            "phase": rng.randint(-H, H),
+            "speed": rng.randint(3, 8) * scale,
+            "length": rng.randint(7, 19),
+            "chars": [str(rng.randrange(10)) for _ in range(24)],
+            "bright": rng.choice([0, 0, 0, 1]),
+        })
 
     name = "INBARASAN S"
-    bbox = draw.textbbox((0, 0), name, font=title_font, stroke_width=0)
-    text_w = bbox[2] - bbox[0]
-    text_h = bbox[3] - bbox[1]
+    measure = ImageDraw.Draw(base)
+    bbox = measure.textbbox((0, 0), name, font=title_font)
+    text_w, text_h = bbox[2] - bbox[0], bbox[3] - bbox[1]
     text_x = (W - text_w) // 2
-    text_y = (H - text_h) // 2 - bbox[1] - 4*scale
+    text_y = (H - text_h) // 2 - bbox[1] - 4 * scale
 
-    # Subtle static shadow for contrast, not a glow; glyph edges stay sharp.
-    draw.text((text_x + 2*scale, text_y + 3*scale), name, font=title_font, fill=(4, 9, 6))
-    draw.text((text_x, text_y), name, font=title_font, fill=(239, 246, 240))
+    # Keep a generous clear zone around the name; streams remain visible at the sides.
+    safe_left = text_x - 54 * scale
+    safe_right = text_x + text_w + 54 * scale
+    safe_top = text_y - 34 * scale
+    safe_bottom = text_y + text_h + 34 * scale
 
-    # Prepare one shared palette to prevent frame-to-frame colour flicker.
-    palette_source = base.resize((256, 1))
-    palette_image = palette_source.convert("P", palette=Image.Palette.ADAPTIVE, colors=256)
-
-    for frame in range(frame_count):
+    frames = []
+    for frame_index in range(frame_count):
         image = base.copy()
         d = ImageDraw.Draw(image)
-        y = H - 45*scale
-        # A slow, thin emerald signal glides along the bottom edge.
-        track_left = 92*scale
-        track_right = W - 92*scale
-        d.line((track_left, y, track_right, y), fill=(28, 55, 36), width=2*scale)
-        progress = frame / frame_count
-        head = track_left + int(progress * (track_right - track_left))
-        trail = 170*scale
-        d.line((max(track_left, head-trail), y, head, y), fill=(74, 222, 128), width=2*scale)
-        d.ellipse((head-3*scale, y-3*scale, head+3*scale, y+3*scale), fill=(176, 255, 198))
-        # Supersampling keeps typography and all static edges clean.
-        image = image.resize((width, height), Image.Resampling.LANCZOS)
-        frames_rgb.append(image)
 
-    # Quantize every frame against the same palette; no text shimmer/flicker.
-    frames = [
+        for stream_index, stream in enumerate(streams):
+            x = stream["x"]
+            head_y = (stream["phase"] + frame_index * stream["speed"]) % (H + 220 * scale) - 110 * scale
+            for offset in range(stream["length"]):
+                y = head_y - offset * 17 * scale
+                if y < -24 * scale or y > H + 12 * scale:
+                    continue
+
+                # Softly suppress the code in the wordmark's protected area.
+                in_name_zone = safe_left <= x <= safe_right and safe_top <= y <= safe_bottom
+                if in_name_zone:
+                    continue
+
+                char_index = (offset + frame_index // 3 + stream_index) % len(stream["chars"])
+                digit = stream["chars"][char_index]
+                if offset == 0:
+                    color = (116, 255, 160)
+                    use_font = digit_font
+                elif offset < 3:
+                    color = (48, 174, 91)
+                    use_font = digit_font
+                else:
+                    fade = max(0.12, 1.0 - offset / stream["length"])
+                    color = (int(15 * fade), int(92 * fade), int(43 * fade))
+                    use_font = small_digit_font
+
+                # Slightly varied opacity/brightness creates depth, not a solid wall of text.
+                d.text((x, int(y)), digit, font=use_font, fill=color)
+
+        # Very restrained dark backing under the name ensures reliable contrast.
+        backing = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        bd = ImageDraw.Draw(backing)
+        bd.rounded_rectangle(
+            (safe_left, safe_top, safe_right, safe_bottom),
+            radius=18 * scale,
+            fill=(2, 8, 5, 150),
+            outline=(28, 74, 43, 105),
+            width=scale,
+        )
+        image = Image.alpha_composite(image.convert("RGBA"), backing).convert("RGB")
+
+        # Crisp, static foreground typography: no glow, blur, or frame-to-frame movement.
+        d = ImageDraw.Draw(image)
+        d.text((text_x + scale, text_y + 2 * scale), name, font=title_font, fill=(0, 3, 1))
+        d.text((text_x, text_y), name, font=title_font, fill=(238, 248, 240))
+
+        # Supersample for sharp text and smooth digital rain.
+        image = image.resize((width, height), Image.Resampling.LANCZOS)
+        frames.append(image)
+
+    # One shared palette and no dithering prevent flicker between animated frames.
+    palette_source = frames[0].resize((256, 1))
+    palette_image = palette_source.convert("P", palette=Image.Palette.ADAPTIVE, colors=256)
+    indexed = [
         frame.quantize(palette=palette_image, dither=Image.Dither.NONE)
-        for frame in frames_rgb
+        for frame in frames
     ]
     os.makedirs("images", exist_ok=True)
-    frames[0].save(
+    indexed[0].save(
         "images/profile-banner.gif",
         save_all=True,
-        append_images=frames[1:],
-        duration=70,
+        append_images=indexed[1:],
+        duration=75,
         loop=0,
         optimize=True,
         disposal=2,
     )
-
 
 def generate_stats():
     user = get_json(f"{API}/users/{USERNAME}")
