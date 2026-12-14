@@ -1,0 +1,33 @@
+name: Detect GitHub profile changes
+
+on:
+  schedule:
+    # GitHub does not provide a universal webhook for profile counters.
+    # Check the displayed metrics periodically, but render only on a real change.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/profile-change-detector.yml"
+      - "scripts/detect_profile_changes.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-change-detection
+  cancel-in-progress: true
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compare current GitHub metrics with the published stats fingerprint
+        run: python scripts/detect_profile_changes.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
