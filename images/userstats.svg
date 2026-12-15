@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="226" viewBox="0 0 760 226" role="img" aria-labelledby="title desc">
 <title id="title">GitHub profile statistics for s-inbarasan</title>
 <desc id="desc">Automatically refreshed public GitHub metrics and programming language distribution.</desc>
-<metadata id="profile-stats-fingerprint">9c00b888e220ec12c1d639c98c7f50f7099b9eb4738aa3f2f781e581c2308506</metadata>
+<metadata id="profile-stats-fingerprint">13e676af4997cb841871dab39bce69c5f1b61fd575660e2978426b244b30ef9d</metadata>
 <style>
 text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .label{font-size:10px;letter-spacing:1.15px;fill:#8b9b90;font-weight:600}
@@ -20,7 +20,7 @@ text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 <text class="label" x="582" y="25">STARS ON OWN REPOS</text>
 <text class="value" x="582" y="58">2</text>
 <text class="label" x="0" y="91">PUBLIC CONTRIBUTIONS · 365D</text>
-<text class="value" x="0" y="124">153</text>
+<text class="value" x="0" y="124">154</text>
 <text class="label" x="194" y="91">REPOS WITH CONTRIBUTIONS</text>
 <text class="value" x="194" y="124">6</text>
 <text class="label" x="388" y="91">FORKS OF OWN REPOS</text>
@@ -36,25 +36,25 @@ text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 <line x1="0" y1="75" x2="760" y2="75" stroke="#263a2e" stroke-width="1"/>
 <line x1="0" y1="146" x2="760" y2="146" stroke="#263a2e" stroke-width="1"/>
 <text class="label" x="0" y="166">LANGUAGE DISTRIBUTION</text>
-<rect x="0.00" y="176" width="717.05" height="5" rx="2.5" fill="#4ade80"/>
-<rect x="720.05" y="176" width="13.36" height="5" rx="2.5" fill="#22c55e"/>
-<rect x="736.41" y="176" width="9.10" height="5" rx="2.5" fill="#16a34a"/>
-<rect x="748.51" y="176" width="4.36" height="5" rx="2.5" fill="#15803d"/>
-<rect x="755.87" y="176" width="4.13" height="5" rx="2.5" fill="#166534"/>
+<rect x="0.00" y="176" width="706.69" height="5" rx="2.5" fill="#4ade80"/>
+<rect x="709.69" y="176" width="17.22" height="5" rx="2.5" fill="#22c55e"/>
+<rect x="729.91" y="176" width="13.17" height="5" rx="2.5" fill="#16a34a"/>
+<rect x="746.08" y="176" width="6.85" height="5" rx="2.5" fill="#15803d"/>
+<rect x="755.93" y="176" width="4.07" height="5" rx="2.5" fill="#166534"/>
 <circle cx="4.0" cy="198" r="3" fill="#4ade80"/>
 <text class="lang" x="12.0" y="202">TypeScript</text>
-<text class="pct" x="144.0" y="202" text-anchor="end">95.6%</text>
+<text class="pct" x="144.0" y="202" text-anchor="end">94.2%</text>
 <circle cx="156.0" cy="198" r="3" fill="#22c55e"/>
-<text class="lang" x="164.0" y="202">HTML</text>
-<text class="pct" x="296.0" y="202" text-anchor="end">1.8%</text>
+<text class="lang" x="164.0" y="202">JavaScript</text>
+<text class="pct" x="296.0" y="202" text-anchor="end">2.3%</text>
 <circle cx="308.0" cy="198" r="3" fill="#16a34a"/>
-<text class="lang" x="316.0" y="202">JavaScript</text>
-<text class="pct" x="448.0" y="202" text-anchor="end">1.2%</text>
+<text class="lang" x="316.0" y="202">HTML</text>
+<text class="pct" x="448.0" y="202" text-anchor="end">1.8%</text>
 <circle cx="460.0" cy="198" r="3" fill="#15803d"/>
 <text class="lang" x="468.0" y="202">Python</text>
-<text class="pct" x="600.0" y="202" text-anchor="end">0.6%</text>
+<text class="pct" x="600.0" y="202" text-anchor="end">0.9%</text>
 <circle cx="612.0" cy="198" r="3" fill="#166534"/>
 <text class="lang" x="620.0" y="202">PLpgSQL</text>
-<text class="pct" x="752.0" y="202" text-anchor="end">0.6%</text>
-<text class="meta" x="760" y="222" text-anchor="end">UPDATED 14 Dec 2026 · 12:00 UTC</text>
+<text class="pct" x="752.0" y="202" text-anchor="end">0.5%</text>
+<text class="meta" x="760" y="222" text-anchor="end">UPDATED 15 Dec 2026 · 09:59 UTC</text>
 </svg>
