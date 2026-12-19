@@ -46,4 +46,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: refresh profile visuals"
+          # Other profile maintenance jobs or manual edits may update main while this
+          # job is generating assets. Rebase the generated commit before pushing.
+          git pull --rebase origin "${GITHUB_REF_NAME}"
           git push
