@@ -347,14 +347,12 @@ def generate_stats():
 
 
 def generate_compact_stats(metrics, top_languages, language_total):
-    """Generate compact wrapper-inspired stats cards; intentionally no contribution card or heatmap."""
+    """Render a small, wrapper-inspired stats panel with no in-image title or oversized blocks."""
     palette = ["#C8FF45", "#FF4FA3", "#BFA5FF", "#FF7138", "#56B8FF"]
     best_month = metrics["best_month"]
     best_day = metrics["best_day"]
-    month_label = datetime.strptime(best_month[0], "%Y-%m").strftime("%B") if best_month else "—"
+    month_label = datetime.strptime(best_month[0], "%Y-%m").strftime("%b") if best_month else "—"
     best_day_label = datetime.strptime(best_day["date"], "%Y-%m-%d").strftime("%a") if best_day else "—"
-    best_day_detail = f'{int(best_day.get("contributionCount") or 0):,} contributions' if best_day else "No activity data"
-    month_detail = f"{best_month[1]:,} contributions" if best_month else "No activity data"
     stamp = datetime.now(timezone.utc).strftime("%d %b %Y · %H:%M UTC")
 
     payload = {
@@ -377,105 +375,112 @@ def generate_compact_stats(metrics, top_languages, language_total):
     style = """
     <style>
       text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-      .heading{font-size:15px;font-weight:800;letter-spacing:2.4px;fill:#F4F6F3}
-      .label{font-size:12px;font-weight:750;letter-spacing:1.7px;fill:#11130F}
-      .value{font-size:58px;font-weight:900;letter-spacing:-2.2px;fill:#080A08}
-      .detail{font-size:13px;font-weight:600;fill:#171A15}
-      .light-label{font-size:11px;font-weight:750;letter-spacing:1.7px;fill:#B9C2BA}
-      .language{font-size:13px;font-weight:650;fill:#F0F3F0}
-      .updated{font-size:10px;fill:#778178;letter-spacing:.4px}
+      .label{font-size:9px;font-weight:750;letter-spacing:1.35px;fill:#10120E}
+      .detail{font-size:9px;font-weight:550;fill:#252820}
+      .micro-label{font-size:8px;font-weight:700;letter-spacing:1.15px;fill:#AEB8AE}
+      .micro-value{font-size:19px;font-weight:850;letter-spacing:-.5px;fill:#F5F7F3}
+      .language{font-size:10px;font-weight:650;fill:#E9EEE8}
+      .updated{font-size:8px;fill:#778178;letter-spacing:.25px}
     </style>
     """
-    defs = '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10110F"/><stop offset="1" stop-color="#080908"/></linearGradient><clipPath id="langClip"><rect x="32" y="540" width="836" height="12" rx="6"/></clipPath></defs>'
+    defs = '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10110F"/><stop offset="1" stop-color="#080908"/></linearGradient><clipPath id="languageBar"><rect x="20" y="273" width="680" height="8" rx="4"/></clipPath></defs>'
 
-    def stat_card(x, y, w, h, title, value, detail, color, value_size=58):
+    def stat_card(x, y, title, value, detail, color, mobile=False):
+        w, h = (154, 72) if mobile else (330, 84)
+        label_x, label_y = x + (13 if mobile else 16), y + (19 if mobile else 21)
+        value_y = y + (52 if mobile else 59)
+        value_size = 26 if mobile else 34
+        detail_y = y + (65 if mobile else 74)
+        detail_size = 8 if mobile else 9
         return (
-            f'<g><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="22" fill="{color}"/>'
-            f'<text class="label" x="{x+24}" y="{y+31}">{escape(title)}</text>'
-            f'<text x="{x+24}" y="{y+105}" font-size="{value_size}" font-weight="900" letter-spacing="-2.2" fill="#080A08">{escape(str(value))}</text>'
-            f'<text class="detail" x="{x+24}" y="{y+h-20}">{escape(detail)}</text></g>'
+            f'<g><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="13" fill="{color}"/>'
+            f'<text class="label" x="{label_x}" y="{label_y}">{escape(title)}</text>'
+            f'<text x="{label_x}" y="{value_y}" font-size="{value_size}" font-weight="900" letter-spacing="-1.2" fill="#080A08">{escape(str(value))}</text>'
+            f'<text x="{label_x}" y="{detail_y}" font-size="{detail_size}" font-weight="600" fill="#252820">{escape(detail)}</text></g>'
         )
 
-    def build_svg(width, height, mobile=False):
+    def language_segments(x, y, width, height, clip_id):
+        parts = [f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{height/2}" fill="#252B26"/>']
+        cursor = x
+        for index, (_, count) in enumerate(top_languages):
+            segment = width * count / language_total if language_total else 0
+            if segment > 0:
+                parts.append(f'<rect x="{cursor:.2f}" y="{y}" width="{segment:.2f}" height="{height}" fill="{palette[index % len(palette)]}" clip-path="url(#{clip_id})"/>')
+            cursor += segment
+        return "".join(parts)
+
+    def build_desktop():
         parts = [
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
-            '<title id="title">GitHub Stats</title>',
-            '<desc id="desc">Automatically refreshed public GitHub repository statistics, activity streaks and programming language distribution.</desc>',
+            '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340" role="img" aria-labelledby="title desc">',
+            '<title id="title">GitHub profile statistics</title>',
+            '<desc id="desc">Compact automatically refreshed repository, activity and language statistics.</desc>',
             f'<metadata id="stats-fingerprint">{fingerprint}</metadata>',
             defs, style,
-            f'<rect width="{width}" height="{height}" rx="24" fill="url(#bg)"/>',
-            '<text class="heading" x="32" y="42">MY GITHUB STATS</text>',
+            '<rect width="720" height="340" rx="18" fill="url(#bg)"/>',
+            stat_card(20, 18, "REPOSITORIES", f'{metrics["repositories"]:,}', "public projects", "#C8FF45"),
+            stat_card(370, 18, "STARS", f'{metrics["stars"]:,}', "on original repositories", "#FF4FA3"),
+            stat_card(20, 112, "FORKS", f'{metrics["forks"]:,}', "across original repositories", "#BFA5FF"),
+            stat_card(370, 112, "FOLLOWERS", f'{metrics["followers"]:,}', "public profile", "#FF7138"),
+            '<g>',
+            '<rect x="20" y="208" width="218" height="48" rx="10" fill="#171F19" stroke="#29372C"/>',
+            '<rect x="251" y="208" width="218" height="48" rx="10" fill="#211B2B" stroke="#382D45"/>',
+            '<rect x="482" y="208" width="218" height="48" rx="10" fill="#261B16" stroke="#443027"/>',
+            f'<text class="micro-label" x="32" y="224">STREAK · NOW / BEST</text><text class="micro-value" x="32" y="246">{metrics["current_streak"]} / {metrics["longest_streak"]}d</text>',
+            f'<text class="micro-label" x="263" y="224">BEST MONTH</text><text class="micro-value" x="263" y="246">{escape(month_label)}</text>',
+            f'<text class="micro-label" x="494" y="224">BEST DAY</text><text class="micro-value" x="494" y="246">{escape(best_day_label)}</text>',
+            '</g>',
+            '<text class="micro-label" x="20" y="269">LANGUAGES</text>',
+            '<defs><clipPath id="languageBar"><rect x="20" y="273" width="680" height="8" rx="4"/></clipPath></defs>',
+            language_segments(20, 273, 680, 8, "languageBar"),
         ]
-        if not mobile:
-            # Two-by-two bold stat grid, then three small activity cards and a language bar.
-            cards = [
-                stat_card(32, 66, 408, 174, "PUBLIC REPOSITORIES", f'{metrics["repositories"]:,}', "repositories", "#C8FF45", 66),
-                stat_card(460, 66, 408, 174, "STARS", f'{metrics["stars"]:,}', "on original public repositories", "#FF4FA3", 66),
-                stat_card(32, 258, 408, 174, "FORKS", f'{metrics["forks"]:,}', "across original public repositories", "#BFA5FF", 66),
-                stat_card(460, 258, 408, 174, "FOLLOWERS", f'{metrics["followers"]:,}', "public profile followers", "#FF7138", 66),
-            ]
-            parts.extend(cards)
-            small = [
-                (32, "CURRENT STREAK", f'{metrics["current_streak"]} / {metrics["longest_streak"]}d', "current", "#17231A"),
-                (326, "BEST MONTH", month_label, month_detail, "#211B2B"),
-                (620, "BEST DAY", best_day_label, best_day_detail, "#2A1B15"),
-            ]
-            for x, label, value, detail, bg in small:
-                parts.append(
-                    f'<rect x="{x}" y="450" width="278" height="66" rx="14" fill="{bg}" stroke="#303831"/>'
-                    f'<text class="light-label" x="{x+14}" y="470">{escape(label)}</text>'
-                    f'<text x="{x+14}" y="503" font-size="24" font-weight="850" fill="#F5F7F4">{escape(value)}</text>'
-                )
-            parts.append('<text class="light-label" x="32" y="528">LANGUAGES</text>')
-            parts.append('<rect x="32" y="540" width="836" height="12" rx="6" fill="#252B26"/>')
-            cursor = 32
-            for index, (name, count) in enumerate(top_languages):
-                segment = 836 * count / language_total if language_total else 0
-                if segment > 0:
-                    parts.append(f'<rect x="{cursor:.2f}" y="540" width="{segment:.2f}" height="12" fill="{palette[index % len(palette)]}" clip-path="url(#langClip)"/>')
-                cursor += segment
-            # compact two-row legend; all percentages sum to 100% (including Other).
-            for index, (name, count) in enumerate(top_languages):
-                col, row = index % 3, index // 3
-                x, y = 32 + col * 278, 580 + row * 25
-                pct = count / language_total * 100 if language_total else 0
-                parts.append(f'<rect x="{x}" y="{y-9}" width="9" height="9" rx="2" fill="{palette[index % len(palette)]}"/><text class="language" x="{x+16}" y="{y}">{escape(name)}</text><text class="language" x="{x+254}" y="{y}" text-anchor="end">{pct:.1f}%</text>')
-            parts.append(f'<text class="updated" x="868" y="658" text-anchor="end">UPDATED {escape(stamp)}</text>')
-        else:
-            # Single-column mobile composition with readable cards and no horizontal overflow.
-            parts.append(stat_card(28, 62, 664, 142, "PUBLIC REPOSITORIES", f'{metrics["repositories"]:,}', "repositories", "#C8FF45", 62))
-            parts.append(stat_card(28, 220, 664, 142, "STARS", f'{metrics["stars"]:,}', "on original public repositories", "#FF4FA3", 62))
-            parts.append(stat_card(28, 378, 664, 142, "FORKS", f'{metrics["forks"]:,}', "across original public repositories", "#BFA5FF", 62))
-            parts.append(stat_card(28, 536, 664, 142, "FOLLOWERS", f'{metrics["followers"]:,}', "public profile followers", "#FF7138", 62))
-            small = [
-                (28, "CURRENT STREAK", f'{metrics["current_streak"]} / {metrics["longest_streak"]}d', "#17231A"),
-                (256, "BEST MONTH", month_label, "#211B2B"),
-                (484, "BEST DAY", best_day_label, "#2A1B15"),
-            ]
-            for x, label, value, bg in small:
-                parts.append(f'<rect x="{x}" y="694" width="208" height="88" rx="14" fill="{bg}" stroke="#303831"/><text class="light-label" x="{x+12}" y="716">{escape(label)}</text><text x="{x+12}" y="759" font-size="23" font-weight="850" fill="#F5F7F4">{escape(value)}</text>')
-            parts.append('<text class="light-label" x="28" y="832">LANGUAGES</text>')
-            parts.append('<rect x="28" y="846" width="664" height="14" rx="7" fill="#252B26"/>')
-            cursor = 28
-            for index, (name, count) in enumerate(top_languages):
-                segment = 664 * count / language_total if language_total else 0
-                if segment > 0:
-                    parts.append(f'<rect x="{cursor:.2f}" y="846" width="{segment:.2f}" height="14" fill="{palette[index % len(palette)]}"/>')
-                cursor += segment
-            for index, (name, count) in enumerate(top_languages):
-                y = 902 + index * 28
-                pct = count / language_total * 100 if language_total else 0
-                parts.append(f'<rect x="28" y="{y-10}" width="9" height="9" rx="2" fill="{palette[index % len(palette)]}"/><text class="language" x="46" y="{y}">{escape(name)}</text><text class="language" x="692" y="{y}" text-anchor="end">{pct:.1f}%</text>')
-            parts.append(f'<text class="updated" x="692" y="1074" text-anchor="end">UPDATED {escape(stamp)}</text>')
+        # A single concise legend row; long names are safely truncated to keep the layout bounded.
+        for index, (name, count) in enumerate(top_languages):
+            col = index
+            x = 20 + col * 136
+            pct = count / language_total * 100 if language_total else 0
+            label = name if len(name) <= 12 else name[:11] + "…"
+            parts.append(f'<rect x="{x}" y="298" width="7" height="7" rx="2" fill="{palette[index % len(palette)]}"/><text class="language" x="{x+12}" y="305">{escape(label)} {pct:.1f}%</text>')
+        parts.append(f'<text class="updated" x="700" y="326" text-anchor="end">UPDATED {escape(stamp)}</text>')
+        parts.append('</svg>')
+        return "".join(parts)
+
+    def build_mobile():
+        parts = [
+            '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="390" viewBox="0 0 360 390" role="img" aria-labelledby="title desc">',
+            '<title id="title">GitHub profile statistics</title>',
+            '<desc id="desc">Compact automatically refreshed repository, activity and language statistics.</desc>',
+            f'<metadata id="stats-fingerprint">{fingerprint}</metadata>',
+            style,
+            '<rect width="360" height="390" rx="16" fill="url(#bg)"/>',
+            stat_card(18, 16, "REPOSITORIES", f'{metrics["repositories"]:,}', "public projects", "#C8FF45", True),
+            stat_card(188, 16, "STARS", f'{metrics["stars"]:,}', "original repos", "#FF4FA3", True),
+            stat_card(18, 98, "FORKS", f'{metrics["forks"]:,}', "original repos", "#BFA5FF", True),
+            stat_card(188, 98, "FOLLOWERS", f'{metrics["followers"]:,}', "public profile", "#FF7138", True),
+            '<rect x="18" y="180" width="102" height="49" rx="9" fill="#171F19" stroke="#29372C"/>',
+            '<rect x="129" y="180" width="102" height="49" rx="9" fill="#211B2B" stroke="#382D45"/>',
+            '<rect x="240" y="180" width="102" height="49" rx="9" fill="#261B16" stroke="#443027"/>',
+            f'<text class="micro-label" x="26" y="194">STREAK</text><text x="26" y="218" font-size="16" font-weight="850" fill="#F5F7F3">{metrics["current_streak"]}/{metrics["longest_streak"]}d</text>',
+            f'<text class="micro-label" x="137" y="194">BEST MONTH</text><text x="137" y="218" font-size="16" font-weight="850" fill="#F5F7F3">{escape(month_label)}</text>',
+            f'<text class="micro-label" x="248" y="194">BEST DAY</text><text x="248" y="218" font-size="16" font-weight="850" fill="#F5F7F3">{escape(best_day_label)}</text>',
+            '<text class="micro-label" x="18" y="251">LANGUAGES</text>',
+            '<defs><clipPath id="mobileLanguageBar"><rect x="18" y="258" width="324" height="8" rx="4"/></clipPath></defs>',
+            language_segments(18, 258, 324, 8, "mobileLanguageBar"),
+        ]
+        for index, (name, count) in enumerate(top_languages):
+            col, row = index % 2, index // 2
+            x, y = 18 + col * 170, 291 + row * 23
+            pct = count / language_total * 100 if language_total else 0
+            label = name if len(name) <= 13 else name[:12] + "…"
+            parts.append(f'<rect x="{x}" y="{y-7}" width="7" height="7" rx="2" fill="{palette[index % len(palette)]}"/><text class="language" x="{x+12}" y="{y}">{escape(label)} {pct:.1f}%</text>')
+        parts.append(f'<text class="updated" x="342" y="374" text-anchor="end">UPDATED {escape(stamp)}</text>')
         parts.append('</svg>')
         return "".join(parts)
 
     os.makedirs("images", exist_ok=True)
     with open("images/github-stats.svg", "w", encoding="utf-8") as output:
-        output.write(build_svg(900, 680, mobile=False))
+        output.write(build_desktop())
     with open("images/github-stats-mobile.svg", "w", encoding="utf-8") as output:
-        output.write(build_svg(720, 1090, mobile=True))
-
+        output.write(build_mobile())
 
 
 if __name__ == "__main__":
