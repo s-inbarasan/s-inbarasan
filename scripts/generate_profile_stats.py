@@ -435,17 +435,26 @@ def generate_wrapped_dashboard(metrics, top_languages, language_total, collectio
 
     # 53-week contribution heatmap, with native SVG titles for day-by-day detail.
     heat_cells = []
+    mobile_heat_cells = []
     max_count = max((d["contributionCount"] for d in days), default=1) or 1
     for index, day in enumerate(days):
         count = day["contributionCount"]
         level = 0 if count == 0 else min(4, max(1, int((count / max_count) * 4 + 0.999)))
         fill = ["#18231B", "#244B2C", "#2F813D", "#43B94F", "#74E36B"][level]
         x = 34 + (index // 7) * 14
-        y = 0 + (index % 7) * 14
+        y = index % 7 * 14
         heat_cells.append(
             f'<rect x="{x}" y="{y}" width="10" height="10" rx="2.5" fill="{fill}">'
             f'<title>{escape(day["date"])} · {count} contributions</title></rect>'
         )
+        mx = 28 + (index // 7) * 12
+        my = index % 7 * 12
+        mobile_heat_cells.append(
+            f'<rect x="{mx}" y="{my}" width="8" height="8" rx="2" fill="{fill}">'
+            f'<title>{escape(day["date"])} · {count} contributions</title></rect>'
+        )
+    heat_markup = "".join(heat_cells) or '<text class="muted" x="34" y="24">Contribution calendar unavailable</text>'
+    mobile_heat_markup = "".join(mobile_heat_cells) or '<text class="muted" x="28" y="24">Contribution calendar unavailable</text>'
 
     best_month_label = "—"
     best_month_detail = "Contribution data unavailable"
@@ -527,7 +536,7 @@ def generate_wrapped_dashboard(metrics, top_languages, language_total, collectio
                 f'<clipPath id="languageClip"><rect x="34" y="744" width="892" height="14" rx="7"/></clipPath><g clip-path="url(#languageClip)">{"".join(lang_segments)}</g>',
                 f'<g transform="translate(0 790)">{"".join(legend)}</g>',
                 '<text class="section" x="34" y="866">CONTRIBUTION ACTIVITY · 365 DAYS</text>',
-                f'<g transform="translate(0 884)">{"".join(heat_cells) if heat_cells else "<text class=\\"muted\\" x=\\"34\\" y=\\"24\\">Contribution calendar unavailable</text>"}</g>',
+                f'<g transform="translate(0 884)">{heat_markup}</g>',
                 f'<text class="muted" x="34" y="1005">Source: GitHub public profile &amp; contribution calendar</text><text class="muted" x="926" y="1005" text-anchor="end">UPDATED {escape(stamp)}</text>',
                 '<line x1="34" y1="1022" x2="926" y2="1022" stroke="#26312A"/>',
                 '<text x="34" y="1040" font-size="11" fill="#65736A" letter-spacing="1.2">NO RANKINGS. NO GUESSES. JUST THE WORK.</text>',
@@ -577,7 +586,7 @@ def generate_wrapped_dashboard(metrics, top_languages, language_total, collectio
             pieces.append(f'<circle cx="34" cy="{y-5}" r="6" fill="{palette[index % len(palette)]}"/><text class="legend" x="52" y="{y}" font-size="17">{escape(name)}</text><text class="muted" x="690" y="{y}" text-anchor="end" font-size="16">{pct:.1f}%</text>')
         pieces.extend([
             '<text class="section" x="28" y="1460" font-size="19">CONTRIBUTION ACTIVITY · 365 DAYS</text>',
-            f'<g transform="translate(0 1480)">{"".join(heat_cells) if heat_cells else "<text class=\\"muted\\" x=\\"28\\" y=\\"24\\">Contribution calendar unavailable</text>"}</g>',
+            f'<g transform="translate(0 1480)">{mobile_heat_markup}</g>',
             f'<text class="muted" x="28" y="1640" font-size="15">UPDATED {escape(stamp)}</text>',
             '<text x="28" y="1680" font-size="14" fill="#65736A" letter-spacing="1">NO RANKINGS. NO GUESSES. JUST THE WORK.</text></svg>',
         ])
