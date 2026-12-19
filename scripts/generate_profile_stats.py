@@ -416,7 +416,7 @@ def generate_compact_stats(metrics, top_languages, language_total):
             ]
             parts.extend(cards)
             small = [
-                (32, "CURRENT STREAK", f'{metrics["current_streak"]}d', "current", "#17231A"),
+                (32, "CURRENT STREAK", f'{metrics["current_streak"]} / {metrics["longest_streak"]}d', "current", "#17231A"),
                 (326, "BEST MONTH", month_label, month_detail, "#211B2B"),
                 (620, "BEST DAY", best_day_label, best_day_detail, "#2A1B15"),
             ]
@@ -448,7 +448,7 @@ def generate_compact_stats(metrics, top_languages, language_total):
             parts.append(stat_card(28, 378, 664, 142, "FORKS", f'{metrics["forks"]:,}', "across original public repositories", "#BFA5FF", 62))
             parts.append(stat_card(28, 536, 664, 142, "FOLLOWERS", f'{metrics["followers"]:,}', "public profile followers", "#FF7138", 62))
             small = [
-                (28, "CURRENT STREAK", f'{metrics["current_streak"]}d', "#17231A"),
+                (28, "CURRENT STREAK", f'{metrics["current_streak"]} / {metrics["longest_streak"]}d', "#17231A"),
                 (256, "BEST MONTH", month_label, "#211B2B"),
                 (484, "BEST DAY", best_day_label, "#2A1B15"),
             ]
@@ -476,10 +476,6 @@ def generate_compact_stats(metrics, top_languages, language_total):
     with open("images/github-stats-mobile.svg", "w", encoding="utf-8") as output:
         output.write(build_svg(720, 1090, mobile=True))
 
-
-def generate_wrapped_dashboard(metrics, top_languages, language_total, collection, user_data):
-    """Compatibility shim for older imports; the profile now uses compact stats assets."""
-    return generate_compact_stats(metrics, top_languages, language_total, collection, user_data)
 
 
 if __name__ == "__main__":
