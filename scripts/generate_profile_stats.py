@@ -264,19 +264,15 @@ def generate_stats():
         for edge in repo["languages"]["edges"]:
             languages[edge["node"]["name"]] += edge["size"]
 
-    contributions = sum([
-        collection["totalCommitContributions"],
-        collection["totalIssueContributions"],
-        collection["totalPullRequestContributions"],
-        collection["totalPullRequestReviewContributions"],
-    ])
+    # Use the contribution calendar total so the headline count matches the daily heatmap.
+    contributions = collection["contributionCalendar"]["totalContributions"]
 
     metrics = [
         ("PUBLIC REPOSITORIES", user_data["repositories"]["totalCount"]),
         ("FOLLOWERS", user_data["followers"]["totalCount"]),
         ("FOLLOWING", user_data["following"]["totalCount"]),
         ("STARS ON OWN REPOS", stars),
-        ("PUBLIC CONTRIBUTIONS · 365D", contributions),
+        ("CONTRIBUTIONS · 365D", contributions),
         ("REPOS WITH CONTRIBUTIONS", collection["totalRepositoriesWithContributedCommits"]),
         ("FORKS OF OWN REPOS", forks),
         ("ORIGINAL PUBLIC REPOS", len(original_repos)),
