@@ -6,7 +6,7 @@ on:
     types: [profile-stats-changed]
   workflow_dispatch:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "17 */6 * * *"
   push:
     paths:
       - ".github/workflows/profile-stats.yml"
