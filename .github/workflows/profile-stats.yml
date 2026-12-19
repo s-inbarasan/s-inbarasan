@@ -5,6 +5,8 @@ on:
   repository_dispatch:
     types: [profile-stats-changed]
   workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
   push:
     paths:
       - ".github/workflows/profile-stats.yml"
@@ -36,13 +38,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Commit only when generated visuals differ
         run: |
-          if git diff --quiet -- images/userstats.svg images/profile-banner.gif; then
+          if git diff --quiet -- images/userstats.svg images/profile-banner.gif images/github-wrapped.svg images/github-wrapped-mobile.svg; then
             echo "Generated profile visuals are unchanged; no commit needed."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add images/userstats.svg images/profile-banner.gif
+          git add images/userstats.svg images/profile-banner.gif images/github-wrapped.svg images/github-wrapped-mobile.svg
           git commit -m "chore: refresh profile visuals"
           git pull --rebase origin main
           git push
