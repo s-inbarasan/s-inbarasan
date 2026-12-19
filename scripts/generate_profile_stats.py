@@ -10,6 +10,7 @@ from html import escape
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 USERNAME = "s-inbarasan"  # Public profile owner; dashboard assets are generated from live API responses.
+# Keep generated dashboard files in images/; the scheduled workflow owns their refresh.
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 API = "https://api.github.com"
 
