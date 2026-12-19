@@ -38,8 +38,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Commit only when generated visuals differ
         run: |
-          git add images/userstats.svg images/profile-banner.gif images/github-stats.svg images/github-stats-mobile.svg
-          if git diff --cached --quiet -- images/userstats.svg images/profile-banner.gif images/github-stats.svg images/github-stats-mobile.svg; then
+          git add images/profile-banner.gif images/github-stats.svg images/github-stats-mobile.svg
+          if git diff --cached --quiet -- images/profile-banner.gif images/github-stats.svg images/github-stats-mobile.svg; then
             echo "Generated profile visuals are unchanged; no commit needed."
             exit 0
           fi
