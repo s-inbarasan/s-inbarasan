@@ -9,7 +9,7 @@ from html import escape
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-USERNAME = "s-inbarasan"
+USERNAME = "s-inbarasan"  # Public profile owner; dashboard assets are generated from live API responses.
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 API = "https://api.github.com"
 
