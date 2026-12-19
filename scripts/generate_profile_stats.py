@@ -2,6 +2,8 @@ import hashlib
 import json
 import os
 import re
+import time
+import urllib.error
 import urllib.request
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -27,6 +29,58 @@ def get_json(url):
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response)
 
+
+
+def graphql_json(payload, attempts=4):
+    """Call GitHub GraphQL with bounded retries for transient/network/rate-limit failures."""
+    if not TOKEN:
+        raise RuntimeError("GITHUB_TOKEN is missing; configure the repository Actions token.")
+    body = json.dumps(payload).encode("utf-8")
+    last_error = None
+    for attempt in range(attempts):
+        request = urllib.request.Request(
+            "https://api.github.com/graphql",
+            data=body,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {TOKEN}",
+                "User-Agent": "profile-stats-generator",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=40) as response:
+                result = json.load(response)
+            errors = result.get("errors") or []
+            if errors:
+                message = "; ".join(str(error.get("message", error)) for error in errors)
+                retryable = any(
+                    any(word in message.lower() for word in ("rate limit", "secondary rate", "temporarily unavailable", "internal server"))
+                    for _ in errors
+                )
+                if retryable and attempt < attempts - 1:
+                    time.sleep(2 ** attempt)
+                    continue
+                raise RuntimeError(f"GitHub GraphQL returned errors: {message}")
+            if not result.get("data", {}).get("user"):
+                raise RuntimeError("GitHub GraphQL returned no user data; check the username and token permissions.")
+            return result
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            retryable = exc.code in (403, 429) or 500 <= exc.code < 600
+            if not retryable or attempt == attempts - 1:
+                detail = exc.read().decode("utf-8", errors="replace")[:500]
+                raise RuntimeError(f"GitHub API HTTP {exc.code}: {detail}") from exc
+            retry_after = exc.headers.get("Retry-After")
+            delay = min(30, int(retry_after)) if retry_after and retry_after.isdigit() else 2 ** attempt
+            time.sleep(delay)
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            last_error = exc
+            if attempt == attempts - 1:
+                raise RuntimeError(f"GitHub API request failed after {attempts} attempts: {exc}") from exc
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"GitHub API request failed: {last_error}")
 
 def font(path, size):
     return ImageFont.truetype(path, size)
@@ -182,12 +236,11 @@ def generate_banner():
     )
 
 def generate_stats():
-    # Fetch every displayed metric from GitHub GraphQL in one paginated query.
+    """Fetch complete public-profile data, then atomically render compact stats assets."""
     graphql_query = """
     query($login: String!, $from: DateTime!, $to: DateTime!, $after: String) {
       user(login: $login) {
         followers(first: 1) { totalCount }
-        following(first: 1) { totalCount }
         repositories(affiliations: [OWNER], privacy: PUBLIC, first: 100, after: $after) {
           totalCount
           pageInfo { hasNextPage endCursor }
@@ -195,17 +248,10 @@ def generate_stats():
             isFork
             stargazerCount
             forkCount
-            languages(first: 100) {
-              edges { size node { name } }
-            }
+            languages(first: 100) { edges { size node { name } } }
           }
         }
         contributionsCollection(from: $from, to: $to) {
-          totalCommitContributions
-          totalIssueContributions
-          totalPullRequestContributions
-          totalPullRequestReviewContributions
-          totalRepositoriesWithContributedCommits
           contributionCalendar {
             totalContributions
             weeks { contributionDays { date contributionCount } }
@@ -217,401 +263,223 @@ def generate_stats():
     now = datetime.now(timezone.utc)
     from_date = (now - timedelta(days=365)).isoformat(timespec="seconds").replace("+00:00", "Z")
     to_date = now.isoformat(timespec="seconds").replace("+00:00", "Z")
-    all_repos = []
-    after = None
-    user_data = None
-    collection = None
+    all_repos, after, user_data, collection = [], None, None, None
+    seen_cursors = set()
 
     while True:
-        graphql_request = urllib.request.Request(
-            "https://api.github.com/graphql",
-            data=json.dumps({
-                "query": graphql_query,
-                "variables": {
-                    "login": USERNAME,
-                    "from": from_date,
-                    "to": to_date,
-                    "after": after,
-                },
-            }).encode("utf-8"),
-            headers={
-                "Accept": "application/vnd.github+json",
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {TOKEN}",
-                "User-Agent": "profile-stats-generator",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(graphql_request, timeout=30) as response:
-            graphql_data = json.load(response)
-        if graphql_data.get("errors") or not graphql_data.get("data", {}).get("user"):
-            raise RuntimeError(f"GitHub GraphQL query failed: {graphql_data.get('errors', graphql_data)}")
-
-        user_data = graphql_data["data"]["user"]
-        repo_connection = user_data["repositories"]
-        all_repos.extend(repo_connection["nodes"])
-        collection = user_data["contributionsCollection"]
-        if not repo_connection["pageInfo"]["hasNextPage"]:
+        result = graphql_json({
+            "query": graphql_query,
+            "variables": {"login": USERNAME, "from": from_date, "to": to_date, "after": after},
+        })
+        user_data = result["data"]["user"]
+        repo_connection = user_data.get("repositories") or {}
+        all_repos.extend(repo_connection.get("nodes") or [])
+        collection = user_data.get("contributionsCollection") or {}
+        page = repo_connection.get("pageInfo") or {}
+        if not page.get("hasNextPage"):
             break
-        after = repo_connection["pageInfo"]["endCursor"]
+        next_cursor = page.get("endCursor")
+        if not next_cursor or next_cursor in seen_cursors:
+            raise RuntimeError("GitHub repository pagination returned a missing or repeated cursor.")
+        seen_cursors.add(next_cursor)
+        after = next_cursor
 
-    original_repos = [repo for repo in all_repos if not repo["isFork"]]
-    stars = sum(repo["stargazerCount"] for repo in original_repos)
-    forks = sum(repo["forkCount"] for repo in original_repos)
+    if user_data is None or collection is None:
+        raise RuntimeError("GitHub returned an incomplete profile response.")
 
+    original_repos = [repo for repo in all_repos if not repo.get("isFork", False)]
+    stars = sum(int(repo.get("stargazerCount") or 0) for repo in original_repos)
+    forks = sum(int(repo.get("forkCount") or 0) for repo in original_repos)
     languages = Counter()
     for repo in original_repos:
-        for edge in repo["languages"]["edges"]:
-            languages[edge["node"]["name"]] += edge["size"]
+        for edge in (repo.get("languages") or {}).get("edges", []):
+            node = edge.get("node") or {}
+            name = node.get("name")
+            size = int(edge.get("size") or 0)
+            if name and size > 0:
+                languages[name] += size
 
-    # Use the contribution calendar total so the headline count matches the daily heatmap.
-    contributions = collection["contributionCalendar"]["totalContributions"]
+    calendar = collection.get("contributionCalendar") or {}
+    days = [day for week in (calendar.get("weeks") or []) for day in (week.get("contributionDays") or [])]
+    total_contributions = int(calendar.get("totalContributions") or 0)
 
-    metrics = [
-        ("PUBLIC REPOSITORIES", user_data["repositories"]["totalCount"]),
-        ("FOLLOWERS", user_data["followers"]["totalCount"]),
-        ("FOLLOWING", user_data["following"]["totalCount"]),
-        ("STARS ON OWN REPOS", stars),
-        ("CONTRIBUTIONS · 365D", contributions),
-        ("REPOS WITH CONTRIBUTIONS", collection["totalRepositoriesWithContributedCommits"]),
-        ("FORKS OF OWN REPOS", forks),
-        ("ORIGINAL PUBLIC REPOS", len(original_repos)),
-    ]
-
-    top_languages = languages.most_common(5)
-    language_total = sum(languages.values()) or 1
-
-    # Stable fingerprint for the change detector. Excludes the display timestamp.
-    fingerprint_payload = {
-        "metrics": metrics,
-        "languages": sorted(languages.items()),
-    }
-    stats_fingerprint = hashlib.sha256(
-        json.dumps(fingerprint_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
-    palette = ["#4ade80", "#22c55e", "#16a34a", "#15803d", "#166534"]
-    # Keep the visible timestamp stable when the underlying statistics are unchanged.
-    updated = datetime.now(timezone.utc).strftime("%d %b %Y · %H:%M UTC")
-    existing_svg_path = "images/userstats.svg"
-    if os.path.exists(existing_svg_path):
-        with open(existing_svg_path, "r", encoding="utf-8") as existing_file:
-            existing_svg = existing_file.read()
-        old_fingerprint = re.search(
-            r'<metadata id="profile-stats-fingerprint">([0-9a-f]{64})</metadata>',
-            existing_svg,
-        )
-        old_updated = re.search(
-            r'<text class="meta"[^>]*>UPDATED (.*?)</text>',
-            existing_svg,
-        )
-        if old_fingerprint and old_fingerprint.group(1) == stats_fingerprint and old_updated:
-            updated = old_updated.group(1)
-
-    parts = [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="226" viewBox="0 0 760 226" role="img" aria-labelledby="title desc">',
-        '<title id="title">GitHub profile statistics for s-inbarasan</title>',
-        '<desc id="desc">Automatically refreshed public GitHub metrics and programming language distribution.</desc>',
-        f'<metadata id="profile-stats-fingerprint">{stats_fingerprint}</metadata>',
-        '<style>',
-        'text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}',
-        '.label{font-size:10px;letter-spacing:1.15px;fill:#8b9b90;font-weight:600}',
-        '.value{font-size:27px;fill:#e8f1ea;font-weight:650;letter-spacing:-.7px}',
-        '.lang{font-size:10px;fill:#cbd5cf;font-weight:500}',
-        '.pct{font-size:9px;fill:#84928a}',
-        '.meta{font-size:9px;fill:#718077;letter-spacing:.3px}',
-        '</style>',
-        '<rect x="0" y="0" width="30" height="2" rx="1" fill="#4ade80"/>',
-    ]
-
-    # Aligned, icon-free typographic grid. Labels and values share one left edge.
-    col_x = [0, 194, 388, 582]
-    row_label_y = [25, 91]
-    row_value_y = [58, 124]
-    for index, (label, value) in enumerate(metrics):
-        row, col = divmod(index, 4)
-        x = col_x[col]
-        parts.append(f'<text class="label" x="{x}" y="{row_label_y[row]}">{escape(label)}</text>')
-        parts.append(f'<text class="value" x="{x}" y="{row_value_y[row]}">{int(value):,}</text>')
-
-    for x in [176, 370, 564]:
-        parts.append(f'<line x1="{x}" y1="10" x2="{x}" y2="65" stroke="#263a2e" stroke-width="1"/>')
-        parts.append(f'<line x1="{x}" y1="76" x2="{x}" y2="131" stroke="#263a2e" stroke-width="1"/>')
-    parts.append('<line x1="0" y1="75" x2="760" y2="75" stroke="#263a2e" stroke-width="1"/>')
-    parts.append('<line x1="0" y1="146" x2="760" y2="146" stroke="#263a2e" stroke-width="1"/>')
-    parts.append('<text class="label" x="0" y="166">LANGUAGE DISTRIBUTION</text>')
-
-    if top_languages:
-        gap = 3
-        top_total = sum(count for _, count in top_languages)
-        usable_width = 760 - gap * (len(top_languages) - 1)
-        cursor = 0.0
-        for index, (_, count) in enumerate(top_languages):
-            segment_width = count / top_total * usable_width
-            if segment_width >= 1:
-                parts.append(f'<rect x="{cursor:.2f}" y="176" width="{segment_width:.2f}" height="5" rx="2.5" fill="{palette[index]}"/>')
-            cursor += segment_width + gap
-
-        slot = 760 / len(top_languages)
-        for index, (name, count) in enumerate(top_languages):
-            x = index * slot
-            percentage = count / language_total * 100
-            parts.append(f'<circle cx="{x+4:.1f}" cy="198" r="3" fill="{palette[index]}"/>')
-            parts.append(f'<text class="lang" x="{x+12:.1f}" y="202">{escape(name)}</text>')
-            parts.append(f'<text class="pct" x="{x+slot-8:.1f}" y="202" text-anchor="end">{percentage:.1f}%</text>')
-    else:
-        parts.append('<text class="lang" x="0" y="194">No language data available yet</text>')
-
-    parts.append(f'<text class="meta" x="760" y="222" text-anchor="end">UPDATED {updated}</text>')
-    parts.append('</svg>')
-    with open("images/userstats.svg", "w", encoding="utf-8") as output:
-        output.write("\n".join(parts))
-
-    generate_wrapped_dashboard(metrics, top_languages, language_total, collection, user_data)
-
-
-
-
-def generate_wrapped_dashboard(metrics, top_languages, language_total, collection, user_data):
-    """Render desktop and narrow-screen SVG dashboards from the same live API payload."""
-    calendar = collection.get("contributionCalendar", {})
-    days = [day for week in calendar.get("weeks", []) for day in week.get("contributionDays", [])]
-    today = datetime.now(timezone.utc).date()
-    # GitHub streak convention: if today has no contribution yet, count from yesterday.
-    reverse_days = list(reversed(days))
     current_streak = 0
-    for day in reverse_days:
+    for day in reversed(days):
         day_date = datetime.strptime(day["date"], "%Y-%m-%d").date()
-        if day["contributionCount"] > 0:
+        if int(day.get("contributionCount") or 0) > 0:
             current_streak += 1
-        elif day_date == today:
+        elif day_date == now.date():
             continue
         else:
             break
-    longest_streak = 0
-    running = 0
+    longest_streak, running = 0, 0
     for day in days:
-        running = running + 1 if day["contributionCount"] > 0 else 0
+        running = running + 1 if int(day.get("contributionCount") or 0) > 0 else 0
         longest_streak = max(longest_streak, running)
 
     month_totals = Counter()
     best_day = None
     for day in days:
-        month_totals[day["date"][:7]] += day["contributionCount"]
-        if best_day is None or day["contributionCount"] > best_day["contributionCount"]:
+        count = int(day.get("contributionCount") or 0)
+        month_totals[day["date"][:7]] += count
+        if best_day is None or count > int(best_day.get("contributionCount") or 0):
             best_day = day
     best_month = month_totals.most_common(1)[0] if month_totals else None
 
-    metric_map = {label: value for label, value in metrics}
-    public_repos = metric_map.get("PUBLIC REPOSITORIES", 0)
-    followers = metric_map.get("FOLLOWERS", 0)
-    stars = metric_map.get("STARS ON OWN REPOS", 0)
-    forks = metric_map.get("FORKS OF OWN REPOS", 0)
-    total_contributions = calendar.get("totalContributions", 0)
-    palette = ["#C8FF45", "#FF4FA3", "#BFA5FF", "#FF7138", "#56B8FF"]
-    total_bytes = language_total or 1
-    lang_segments = []
-    cursor = 34
-    bar_width = 892
-    for index, (name, count) in enumerate(top_languages):
-        width = bar_width * count / total_bytes
-        lang_segments.append(
-            f'<rect x="{cursor:.2f}" y="744" width="{width:.2f}" height="14" fill="{palette[index % len(palette)]}"/>'
-        )
-        cursor += width
+    # Show the four leading languages plus an "Other" segment so the bar always totals 100%.
+    leading_languages = languages.most_common(4)
+    other_bytes = sum(count for _, count in languages.most_common()[4:])
+    top_languages = leading_languages + ([("Other", other_bytes)] if other_bytes else [])
+    language_total = sum(languages.values())
 
-    legend = []
-    for index, (name, count) in enumerate(top_languages):
-        col, row = index % 3, index // 3
-        lx, ly = 34 + col * 294, 0 + row * 28
-        pct = count / language_total * 100 if language_total else 0
-        legend.append(
-            f'<circle cx="{lx}" cy="{ly}" r="5" fill="{palette[index % len(palette)]}"/>'
-            f'<text class="legend" x="{lx+14}" y="{ly+5}">{escape(name)}</text>'
-            f'<text class="muted" x="{lx+250}" y="{ly+5}" text-anchor="end">{pct:.1f}%</text>'
-        )
-
-    # 53-week contribution heatmap, with native SVG titles for day-by-day detail.
-    heat_cells = []
-    mobile_heat_cells = []
-    max_count = max((d["contributionCount"] for d in days), default=1) or 1
-    for index, day in enumerate(days):
-        count = day["contributionCount"]
-        level = 0 if count == 0 else min(4, max(1, int((count / max_count) * 4 + 0.999)))
-        fill = ["#18231B", "#244B2C", "#2F813D", "#43B94F", "#74E36B"][level]
-        x = 34 + (index // 7) * 14
-        y = index % 7 * 14
-        heat_cells.append(
-            f'<rect x="{x}" y="{y}" width="10" height="10" rx="2.5" fill="{fill}">'
-            f'<title>{escape(day["date"])} · {count} contributions</title></rect>'
-        )
-        mx = 28 + (index // 7) * 12
-        my = index % 7 * 12
-        mobile_heat_cells.append(
-            f'<rect x="{mx}" y="{my}" width="8" height="8" rx="2" fill="{fill}">'
-            f'<title>{escape(day["date"])} · {count} contributions</title></rect>'
-        )
-    heat_markup = "".join(heat_cells) or '<text class="muted" x="34" y="24">Contribution calendar unavailable</text>'
-    mobile_heat_markup = "".join(mobile_heat_cells) or '<text class="muted" x="28" y="24">Contribution calendar unavailable</text>'
-
-    best_month_label = "—"
-    best_month_detail = "Contribution data unavailable"
-    if best_month:
-        month_date = datetime.strptime(best_month[0], "%Y-%m")
-        best_month_label = month_date.strftime("%b %Y")
-        best_month_detail = f"{best_month[1]:,} contributions"
-    best_day_label = "—"
-    best_day_detail = "Contribution data unavailable"
-    if best_day:
-        best_day_label = datetime.strptime(best_day["date"], "%Y-%m-%d").strftime("%d %b")
-        best_day_detail = f'{best_day["contributionCount"]:,} contributions'
-    fingerprint_payload = {
-        "metrics": metrics,
-        "languages": sorted((name, count) for name, count in top_languages),
-        "calendar": [(day["date"], day["contributionCount"]) for day in days],
+    metrics = {
+        "repositories": int((user_data.get("repositories") or {}).get("totalCount") or 0),
+        "stars": stars,
+        "forks": forks,
+        "followers": int((user_data.get("followers") or {}).get("totalCount") or 0),
+        "current_streak": current_streak,
+        "longest_streak": longest_streak,
+        "best_month": best_month,
+        "best_day": best_day,
+        "total_contributions": total_contributions,
     }
-    fingerprint = hashlib.sha256(
-        json.dumps(fingerprint_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
+    generate_compact_stats(metrics, top_languages, language_total)
+
+
+def generate_compact_stats(metrics, top_languages, language_total):
+    """Generate compact wrapper-inspired stats cards; intentionally no contribution card or heatmap."""
+    palette = ["#C8FF45", "#FF4FA3", "#BFA5FF", "#FF7138", "#56B8FF"]
+    best_month = metrics["best_month"]
+    best_day = metrics["best_day"]
+    month_label = datetime.strptime(best_month[0], "%Y-%m").strftime("%B") if best_month else "—"
+    best_day_label = datetime.strptime(best_day["date"], "%Y-%m-%d").strftime("%a") if best_day else "—"
+    best_day_detail = f'{int(best_day.get("contributionCount") or 0):,} contributions' if best_day else "No activity data"
+    month_detail = f"{best_month[1]:,} contributions" if best_month else "No activity data"
     stamp = datetime.now(timezone.utc).strftime("%d %b %Y · %H:%M UTC")
-    previous_path = "images/github-wrapped.svg"
-    if os.path.exists(previous_path):
-        with open(previous_path, "r", encoding="utf-8") as previous_file:
-            previous_svg = previous_file.read()
-        old_fingerprint = re.search(r'<metadata id="wrapped-fingerprint">([0-9a-f]{64})</metadata>', previous_svg)
-        old_stamp = re.search(r'UPDATED ([^<]+)</text>', previous_svg)
+
+    payload = {
+        "metrics": {key: value for key, value in metrics.items() if key not in ("best_day", "best_month")},
+        "best_month": best_month,
+        "best_day": best_day,
+        "languages": top_languages,
+        "language_total": language_total,
+    }
+    fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True, default=str, separators=(",", ":")).encode("utf-8")).hexdigest()
+    old_path = "images/github-stats.svg"
+    if os.path.exists(old_path):
+        with open(old_path, "r", encoding="utf-8") as old_file:
+            old_svg = old_file.read()
+        old_fingerprint = re.search(r'<metadata id="stats-fingerprint">([0-9a-f]{64})</metadata>', old_svg)
+        old_stamp = re.search(r'<text class="updated"[^>]*>(.*?)</text>', old_svg)
         if old_fingerprint and old_fingerprint.group(1) == fingerprint and old_stamp:
             stamp = old_stamp.group(1)
-    repo_rows = [
-        ("PUBLIC REPOSITORIES", public_repos),
-        ("STARS ON OWN REPOS", stars),
-        ("FORKS", forks),
-        ("FOLLOWERS", followers),
-    ]
 
     style = """
     <style>
-    text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    .eyebrow{font-size:13px;font-weight:800;letter-spacing:2.5px;fill:#A3B0A7}
-    .name{font-size:48px;font-weight:850;letter-spacing:-1.8px;fill:#F4F7F4}
-    .handle{font-size:16px;font-weight:550;fill:#AEB9B1}
-    .section{font-size:14px;font-weight:800;letter-spacing:2px;fill:#F1F5F1}
-    .label{font-size:12px;font-weight:750;letter-spacing:1.5px;fill:#AAB6AD}
-    .metric{font-size:48px;font-weight:850;letter-spacing:-1.5px;fill:#F4F7F4}
-    .sub{font-size:13px;fill:#89968D}
-    .legend{font-size:13px;font-weight:650;fill:#DCE5DE}
-    .muted{font-size:12px;fill:#829087}
+      text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      .heading{font-size:15px;font-weight:800;letter-spacing:2.4px;fill:#F4F6F3}
+      .label{font-size:12px;font-weight:750;letter-spacing:1.7px;fill:#11130F}
+      .value{font-size:58px;font-weight:900;letter-spacing:-2.2px;fill:#080A08}
+      .detail{font-size:13px;font-weight:600;fill:#171A15}
+      .light-label{font-size:11px;font-weight:750;letter-spacing:1.7px;fill:#B9C2BA}
+      .language{font-size:13px;font-weight:650;fill:#F0F3F0}
+      .updated{font-size:10px;fill:#778178;letter-spacing:.4px}
     </style>
     """
-    defs = """
-    <defs>
-      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0C100E"/><stop offset="1" stop-color="#080A09"/></linearGradient>
-      <linearGradient id="lime" x1="0" x2="1"><stop stop-color="#D7FF5B"/><stop offset="1" stop-color="#A9F53B"/></linearGradient>
-      <linearGradient id="pink" x1="0" x2="1"><stop stop-color="#FF54AD"/><stop offset="1" stop-color="#E93691"/></linearGradient>
-    </defs>
-    """
-    def card(x, y, label, value, accent, sub, width=432, height=140, metric_size=48):
+    defs = '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10110F"/><stop offset="1" stop-color="#080908"/></linearGradient><clipPath id="langClip"><rect x="32" y="532" width="836" height="12" rx="6"/></clipPath></defs>'
+
+    def stat_card(x, y, w, h, title, value, detail, color, value_size=58):
         return (
-            f'<g><rect x="{x}" y="{y}" width="{width}" height="{height}" rx="20" fill="#111613" stroke="#28332B"/>'
-            f'<rect x="{x}" y="{y}" width="4" height="{height}" rx="2" fill="{accent}"/>'
-            f'<text class="label" x="{x+22}" y="{y+30}">{escape(label)}</text>'
-            f'<text x="{x+22}" y="{y+88}" font-size="{metric_size}" font-weight="850" letter-spacing="-1.5" fill="#F4F7F4">{escape(str(value))}</text>'
-            f'<text class="sub" x="{x+22}" y="{y+116}">{escape(sub)}</text></g>'
+            f'<g><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="22" fill="{color}"/>'
+            f'<text class="label" x="{x+24}" y="{y+31}">{escape(title)}</text>'
+            f'<text x="{x+24}" y="{y+105}" font-size="{value_size}" font-weight="900" letter-spacing="-2.2" fill="#080A08">{escape(str(value))}</text>'
+            f'<text class="detail" x="{x+24}" y="{y+h-20}">{escape(detail)}</text></g>'
         )
 
-    def render_dashboard(width, height, mobile=False):
-        if not mobile:
-            pieces = [
-                f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
-                '<title id="title">GitHub Wrapped — s-inbarasan</title>',
-                '<desc id="desc">Live public GitHub repository metrics, contribution streak, language distribution and activity heatmap.</desc>',
-                '<metadata id="wrapped-fingerprint">' + fingerprint + '</metadata>',
-                defs, style,
-                f'<rect width="{width}" height="{height}" rx="28" fill="url(#bg)"/><rect x="1" y="1" width="{width-2}" height="{height-2}" rx="27" fill="none" stroke="#26312A"/>',
-                '<rect x="34" y="32" width="5" height="52" rx="2.5" fill="#C8FF45"/>',
-                '<text class="eyebrow" x="54" y="47">GITHUB WRAPPED / 2026</text>',
-                '<text class="name" x="54" y="99">INBARASAN</text>',
-                '<text class="handle" x="56" y="126">@s-inbarasan · ELECTRONICS &amp; COMMUNICATION ENGINEERING</text>',
-                '<rect x="780" y="40" width="146" height="34" rx="17" fill="#17251A" stroke="#36583A"/>',
-                '<circle cx="798" cy="57" r="4" fill="#8DEB6B"/><text x="811" y="61" font-size="11" font-weight="700" fill="#B8EBAE" letter-spacing="1">LIVE DATA</text>',
-                '<text class="section" x="34" y="178">THE YEAR IN NUMBERS</text>',
-                card(34,198,"CONTRIBUTIONS · LAST 365 DAYS",f"{total_contributions:,}","#C8FF45","Public GitHub contribution calendar"),
-                card(494,198,"CURRENT STREAK",f"{current_streak} days","#FF4FA3",f"Longest streak: {longest_streak} days"),
-                card(34,358,"BEST MONTH",best_month_label,"#BFA5FF",best_month_detail),
-                card(494,358,"BEST DAY",best_day_label,"#FF7138",best_day_detail),
-                '<text class="section" x="34" y="554">REPOSITORY FOOTPRINT</text>',
-                '<rect x="34" y="574" width="892" height="104" rx="18" fill="#111613" stroke="#28332B"/>',
-            ]
-            for i, (label, value) in enumerate(repo_rows):
-                x = 58 + i * 220
-                pieces.append(f'<text class="label" x="{x}" y="607">{escape(label)}</text><text x="{x}" y="652" font-size="34" font-weight="850" fill="#F4F7F4">{value:,}</text>')
-            pieces.extend([
-                '<text class="section" x="34" y="724">LANGUAGE MIX</text>',
-                '<rect x="34" y="744" width="892" height="14" rx="7" fill="#202A23"/>',
-                f'<clipPath id="languageClip"><rect x="34" y="744" width="892" height="14" rx="7"/></clipPath><g clip-path="url(#languageClip)">{"".join(lang_segments)}</g>',
-                f'<g transform="translate(0 790)">{"".join(legend)}</g>',
-                '<text class="section" x="34" y="866">CONTRIBUTION ACTIVITY · 365 DAYS</text>',
-                f'<g transform="translate(0 884)">{heat_markup}</g>',
-                f'<text class="muted" x="34" y="1005">Source: GitHub public profile &amp; contribution calendar</text><text class="muted" x="926" y="1005" text-anchor="end">UPDATED {escape(stamp)}</text>',
-                '<line x1="34" y1="1022" x2="926" y2="1022" stroke="#26312A"/>',
-                '<text x="34" y="1040" font-size="11" fill="#65736A" letter-spacing="1.2">NO RANKINGS. NO GUESSES. JUST THE WORK.</text>',
-                '<text x="926" y="1040" text-anchor="end" font-size="11" fill="#65736A">github.com/s-inbarasan</text></svg>',
-            ])
-            return "".join(pieces)
-
-        # Narrow-screen variant: single-column cards, larger type and a compact heatmap.
-        pieces = [
+    def build_svg(width, height, mobile=False):
+        parts = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
-            '<title id="title">GitHub Wrapped — s-inbarasan (mobile)</title>',
-            '<desc id="desc">Mobile layout of live GitHub statistics and contribution activity.</desc>',
-            '<metadata id="wrapped-fingerprint">' + fingerprint + '</metadata>',
+            '<title id="title">GitHub Stats</title>',
+            '<desc id="desc">Automatically refreshed public GitHub repository statistics, activity streaks and programming language distribution.</desc>',
+            f'<metadata id="stats-fingerprint">{fingerprint}</metadata>',
             defs, style,
-            f'<rect width="{width}" height="{height}" rx="26" fill="url(#bg)"/><rect x="1" y="1" width="{width-2}" height="{height-2}" rx="25" fill="none" stroke="#26312A"/>',
-            '<rect x="28" y="28" width="5" height="58" rx="2.5" fill="#C8FF45"/>',
-            '<text x="48" y="48" class="eyebrow" font-size="17">GITHUB WRAPPED / 2026</text>',
-            '<text x="48" y="112" class="name" font-size="58">INBARASAN</text>',
-            '<text x="50" y="148" class="handle" font-size="21">@s-inbarasan · ECE STUDENT</text>',
-            '<text x="28" y="208" class="section" font-size="19">THE YEAR IN NUMBERS</text>',
-            card(28,230,"CONTRIBUTIONS · LAST 365 DAYS",f"{total_contributions:,}","#C8FF45","Public GitHub contribution calendar",664,160,58),
-            card(28,410,"CURRENT STREAK",f"{current_streak} days","#FF4FA3",f"Longest streak: {longest_streak} days",664,160,58),
-            card(28,590,"BEST MONTH",best_month_label,"#BFA5FF",best_month_detail,664,160,54),
-            card(28,770,"BEST DAY",best_day_label,"#FF7138",best_day_detail,664,160,54),
-            '<text class="section" x="28" y="980" font-size="19">REPOSITORY FOOTPRINT</text>',
+            f'<rect width="{width}" height="{height}" rx="24" fill="url(#bg)"/>',
+            '<text class="heading" x="32" y="42">MY GITHUB STATS</text>',
         ]
-        for i, (label, value) in enumerate(repo_rows):
-            x = 28 + (i % 2) * 340
-            y = 1002 + (i // 2) * 110
-            pieces.append(
-                f'<rect x="{x}" y="{y}" width="324" height="92" rx="16" fill="#111613" stroke="#28332B"/>'
-                f'<text class="label" x="{x+18}" y="{y+30}" font-size="12">{escape(label)}</text>'
-                f'<text x="{x+18}" y="{y+72}" font-size="36" font-weight="850" fill="#F4F7F4">{value:,}</text>'
-            )
-        pieces.extend([
-            '<text class="section" x="28" y="1248" font-size="19">LANGUAGE MIX</text>',
-            '<rect x="28" y="1270" width="664" height="16" rx="8" fill="#202A23"/>',
-            f'<clipPath id="languageClipMobile"><rect x="28" y="1270" width="664" height="16" rx="8"/></clipPath>',
-        ])
-        mobile_cursor = 28
-        for index, (name, count) in enumerate(top_languages):
-            seg_width = 664 * count / total_bytes
-            pieces.append(f'<rect x="{mobile_cursor:.2f}" y="1270" width="{seg_width:.2f}" height="16" fill="{palette[index % len(palette)]}" clip-path="url(#languageClipMobile)"/>')
-            mobile_cursor += seg_width
-        for index, (name, count) in enumerate(top_languages):
-            y = 1320 + index * 30
-            pct = count / language_total * 100 if language_total else 0
-            pieces.append(f'<circle cx="34" cy="{y-5}" r="6" fill="{palette[index % len(palette)]}"/><text class="legend" x="52" y="{y}" font-size="17">{escape(name)}</text><text class="muted" x="690" y="{y}" text-anchor="end" font-size="16">{pct:.1f}%</text>')
-        pieces.extend([
-            '<text class="section" x="28" y="1460" font-size="19">CONTRIBUTION ACTIVITY · 365 DAYS</text>',
-            f'<g transform="translate(0 1480)">{mobile_heat_markup}</g>',
-            f'<text class="muted" x="28" y="1640" font-size="15">UPDATED {escape(stamp)}</text>',
-            '<text x="28" y="1680" font-size="14" fill="#65736A" letter-spacing="1">NO RANKINGS. NO GUESSES. JUST THE WORK.</text></svg>',
-        ])
-        return "".join(pieces)
+        if not mobile:
+            # Two-by-two bold stat grid, then three small activity cards and a language bar.
+            cards = [
+                stat_card(32, 66, 408, 174, "PUBLIC REPOSITORIES", f'{metrics["repositories"]:,}', "repositories", "#C8FF45", 66),
+                stat_card(460, 66, 408, 174, "STARS", f'{metrics["stars"]:,}', "on original public repositories", "#FF4FA3", 66),
+                stat_card(32, 258, 408, 174, "FORKS", f'{metrics["forks"]:,}', "across original public repositories", "#BFA5FF", 66),
+                stat_card(460, 258, 408, 174, "FOLLOWERS", f'{metrics["followers"]:,}', "public profile followers", "#FF7138", 66),
+            ]
+            parts.extend(cards)
+            small = [
+                (32, "CURRENT STREAK", f'{metrics["current_streak"]}d', "current", "#17231A"),
+                (326, "BEST MONTH", month_label, month_detail, "#211B2B"),
+                (620, "BEST DAY", best_day_label, best_day_detail, "#2A1B15"),
+            ]
+            for x, label, value, detail, bg in small:
+                parts.append(
+                    f'<rect x="{x}" y="450" width="278" height="66" rx="14" fill="{bg}" stroke="#303831"/>'
+                    f'<text class="light-label" x="{x+14}" y="470">{escape(label)}</text>'
+                    f'<text x="{x+14}" y="503" font-size="24" font-weight="850" fill="#F5F7F4">{escape(value)}</text>'
+                )
+            parts.append('<text class="light-label" x="32" y="572">LANGUAGES</text>')
+            parts.append('<rect x="32" y="532" width="836" height="12" rx="6" fill="#252B26"/>')
+            cursor = 32
+            for index, (name, count) in enumerate(top_languages):
+                segment = 836 * count / language_total if language_total else 0
+                if segment > 0:
+                    parts.append(f'<rect x="{cursor:.2f}" y="532" width="{segment:.2f}" height="12" fill="{palette[index % len(palette)]}" clip-path="url(#langClip)"/>')
+                cursor += segment
+            # compact two-row legend; all percentages sum to 100% (including Other).
+            for index, (name, count) in enumerate(top_languages):
+                col, row = index % 3, index // 3
+                x, y = 32 + col * 278, 600 + row * 25
+                pct = count / language_total * 100 if language_total else 0
+                parts.append(f'<rect x="{x}" y="{y-9}" width="9" height="9" rx="2" fill="{palette[index % len(palette)]}"/><text class="language" x="{x+16}" y="{y}">{escape(name)}</text><text class="language" x="{x+254}" y="{y}" text-anchor="end">{pct:.1f}%</text>')
+            parts.append(f'<text class="updated" x="868" y="658" text-anchor="end">UPDATED {escape(stamp)}</text>')
+        else:
+            # Single-column mobile composition with readable cards and no horizontal overflow.
+            parts.append(stat_card(28, 62, 664, 142, "PUBLIC REPOSITORIES", f'{metrics["repositories"]:,}', "repositories", "#C8FF45", 62))
+            parts.append(stat_card(28, 220, 664, 142, "STARS", f'{metrics["stars"]:,}', "on original public repositories", "#FF4FA3", 62))
+            parts.append(stat_card(28, 378, 664, 142, "FORKS", f'{metrics["forks"]:,}', "across original public repositories", "#BFA5FF", 62))
+            parts.append(stat_card(28, 536, 664, 142, "FOLLOWERS", f'{metrics["followers"]:,}', "public profile followers", "#FF7138", 62))
+            small = [
+                (28, "CURRENT STREAK", f'{metrics["current_streak"]}d', "#17231A"),
+                (256, "BEST MONTH", month_label, "#211B2B"),
+                (484, "BEST DAY", best_day_label, "#2A1B15"),
+            ]
+            for x, label, value, bg in small:
+                parts.append(f'<rect x="{x}" y="694" width="208" height="88" rx="14" fill="{bg}" stroke="#303831"/><text class="light-label" x="{x+12}" y="716">{escape(label)}</text><text x="{x+12}" y="759" font-size="23" font-weight="850" fill="#F5F7F4">{escape(value)}</text>')
+            parts.append('<text class="light-label" x="28" y="832">LANGUAGES</text>')
+            parts.append('<rect x="28" y="846" width="664" height="14" rx="7" fill="#252B26"/>')
+            cursor = 28
+            for index, (name, count) in enumerate(top_languages):
+                segment = 664 * count / language_total if language_total else 0
+                if segment > 0:
+                    parts.append(f'<rect x="{cursor:.2f}" y="846" width="{segment:.2f}" height="14" fill="{palette[index % len(palette)]}"/>')
+                cursor += segment
+            for index, (name, count) in enumerate(top_languages):
+                y = 902 + index * 28
+                pct = count / language_total * 100 if language_total else 0
+                parts.append(f'<rect x="28" y="{y-10}" width="9" height="9" rx="2" fill="{palette[index % len(palette)]}"/><text class="language" x="46" y="{y}">{escape(name)}</text><text class="language" x="692" y="{y}" text-anchor="end">{pct:.1f}%</text>')
+            parts.append(f'<text class="updated" x="692" y="1074" text-anchor="end">UPDATED {escape(stamp)}</text>')
+        parts.append('</svg>')
+        return "".join(parts)
 
     os.makedirs("images", exist_ok=True)
-    with open("images/github-wrapped.svg", "w", encoding="utf-8") as output:
-        output.write(render_dashboard(960, 1050, mobile=False))
-    with open("images/github-wrapped-mobile.svg", "w", encoding="utf-8") as output:
-        output.write(render_dashboard(720, 1700, mobile=True))
+    with open("images/github-stats.svg", "w", encoding="utf-8") as output:
+        output.write(build_svg(900, 680, mobile=False))
+    with open("images/github-stats-mobile.svg", "w", encoding="utf-8") as output:
+        output.write(build_svg(720, 1090, mobile=True))
+
+
+def generate_wrapped_dashboard(metrics, top_languages, language_total, collection, user_data):
+    """Compatibility shim for older imports; the profile now uses compact stats assets."""
+    return generate_compact_stats(metrics, top_languages, language_total, collection, user_data)
 
 
 if __name__ == "__main__":
