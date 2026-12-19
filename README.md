@@ -104,16 +104,16 @@ A browser-based name-pairing ritual with local-only readings and shareable resul
 
 *These are tools I've been learning and using — not a claim that I've mastered all of them.*
 
-## GitHub Wrapped
+## GitHub Stats
 
 <div align="center">
 
 <picture>
-  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/github-wrapped-mobile.svg" />
-  <img width="100%" src="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/github-wrapped.svg" alt="GitHub Wrapped dashboard with live public repository statistics, contribution streak, best activity periods, language distribution and contribution heatmap" />
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/github-stats-mobile.svg" />
+  <img width="100%" src="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/github-stats.svg" alt="Compact GitHub statistics dashboard showing repositories, stars, forks, followers, activity streaks and language distribution" />
 </picture>
 
-<sub>Automatically refreshed every 6 hours · Public GitHub data · Generated in this repository</sub>
+<sub>Automatically refreshed every 6 hours · Public GitHub data</sub>
 
 </div>
 
