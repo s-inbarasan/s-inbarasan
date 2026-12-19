@@ -411,14 +411,14 @@ def generate_wrapped_dashboard(metrics, top_languages, language_total, collectio
     forks = metric_map.get("FORKS OF OWN REPOS", 0)
     total_contributions = calendar.get("totalContributions", 0)
     palette = ["#C8FF45", "#FF4FA3", "#BFA5FF", "#FF7138", "#56B8FF"]
-    total_bytes = sum(count for _, count in top_languages) or 1
+    total_bytes = language_total or 1
     lang_segments = []
     cursor = 34
     bar_width = 892
     for index, (name, count) in enumerate(top_languages):
         width = bar_width * count / total_bytes
         lang_segments.append(
-            f'<rect x="{cursor:.2f}" y="0" width="{width:.2f}" height="14" fill="{palette[index % len(palette)]}"/>'
+            f'<rect x="{cursor:.2f}" y="744" width="{width:.2f}" height="14" fill="{palette[index % len(palette)]}"/>'
         )
         cursor += width
 
@@ -467,7 +467,23 @@ def generate_wrapped_dashboard(metrics, top_languages, language_total, collectio
     if best_day:
         best_day_label = datetime.strptime(best_day["date"], "%Y-%m-%d").strftime("%d %b")
         best_day_detail = f'{best_day["contributionCount"]:,} contributions'
+    fingerprint_payload = {
+        "metrics": metrics,
+        "languages": sorted((name, count) for name, count in top_languages),
+        "calendar": [(day["date"], day["contributionCount"]) for day in days],
+    }
+    fingerprint = hashlib.sha256(
+        json.dumps(fingerprint_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     stamp = datetime.now(timezone.utc).strftime("%d %b %Y · %H:%M UTC")
+    previous_path = "images/github-wrapped.svg"
+    if os.path.exists(previous_path):
+        with open(previous_path, "r", encoding="utf-8") as previous_file:
+            previous_svg = previous_file.read()
+        old_fingerprint = re.search(r'<metadata id="wrapped-fingerprint">([0-9a-f]{64})</metadata>', previous_svg)
+        old_stamp = re.search(r'UPDATED ([^<]+)</text>', previous_svg)
+        if old_fingerprint and old_fingerprint.group(1) == fingerprint and old_stamp:
+            stamp = old_stamp.group(1)
     repo_rows = [
         ("PUBLIC REPOSITORIES", public_repos),
         ("STARS ON OWN REPOS", stars),
@@ -511,6 +527,7 @@ def generate_wrapped_dashboard(metrics, top_languages, language_total, collectio
                 f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
                 '<title id="title">GitHub Wrapped — s-inbarasan</title>',
                 '<desc id="desc">Live public GitHub repository metrics, contribution streak, language distribution and activity heatmap.</desc>',
+                '<metadata id="wrapped-fingerprint">' + fingerprint + '</metadata>',
                 defs, style,
                 f'<rect width="{width}" height="{height}" rx="28" fill="url(#bg)"/><rect x="1" y="1" width="{width-2}" height="{height-2}" rx="27" fill="none" stroke="#26312A"/>',
                 '<rect x="34" y="32" width="5" height="52" rx="2.5" fill="#C8FF45"/>',
@@ -549,6 +566,7 @@ def generate_wrapped_dashboard(metrics, top_languages, language_total, collectio
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
             '<title id="title">GitHub Wrapped — s-inbarasan (mobile)</title>',
             '<desc id="desc">Mobile layout of live GitHub statistics and contribution activity.</desc>',
+            '<metadata id="wrapped-fingerprint">' + fingerprint + '</metadata>',
             defs, style,
             f'<rect width="{width}" height="{height}" rx="26" fill="url(#bg)"/><rect x="1" y="1" width="{width-2}" height="{height-2}" rx="25" fill="none" stroke="#26312A"/>',
             '<rect x="28" y="28" width="5" height="58" rx="2.5" fill="#C8FF45"/>',
