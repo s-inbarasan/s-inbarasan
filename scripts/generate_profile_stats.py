@@ -322,9 +322,9 @@ def generate_stats():
     for day in days:
         count = int(day.get("contributionCount") or 0)
         month_totals[day["date"][:7]] += count
-        if best_day is None or count > int(best_day.get("contributionCount") or 0):
+        if count > 0 and (best_day is None or count > int(best_day.get("contributionCount") or 0)):
             best_day = day
-    best_month = month_totals.most_common(1)[0] if month_totals else None
+    best_month = month_totals.most_common(1)[0] if month_totals and month_totals.most_common(1)[0][1] > 0 else None
 
     # Show the four leading languages plus an "Other" segment so the bar always totals 100%.
     leading_languages = languages.most_common(4)
@@ -386,7 +386,7 @@ def generate_compact_stats(metrics, top_languages, language_total):
       .updated{font-size:10px;fill:#778178;letter-spacing:.4px}
     </style>
     """
-    defs = '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10110F"/><stop offset="1" stop-color="#080908"/></linearGradient><clipPath id="langClip"><rect x="32" y="532" width="836" height="12" rx="6"/></clipPath></defs>'
+    defs = '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10110F"/><stop offset="1" stop-color="#080908"/></linearGradient><clipPath id="langClip"><rect x="32" y="540" width="836" height="12" rx="6"/></clipPath></defs>'
 
     def stat_card(x, y, w, h, title, value, detail, color, value_size=58):
         return (
@@ -426,18 +426,18 @@ def generate_compact_stats(metrics, top_languages, language_total):
                     f'<text class="light-label" x="{x+14}" y="470">{escape(label)}</text>'
                     f'<text x="{x+14}" y="503" font-size="24" font-weight="850" fill="#F5F7F4">{escape(value)}</text>'
                 )
-            parts.append('<text class="light-label" x="32" y="572">LANGUAGES</text>')
-            parts.append('<rect x="32" y="532" width="836" height="12" rx="6" fill="#252B26"/>')
+            parts.append('<text class="light-label" x="32" y="528">LANGUAGES</text>')
+            parts.append('<rect x="32" y="540" width="836" height="12" rx="6" fill="#252B26"/>')
             cursor = 32
             for index, (name, count) in enumerate(top_languages):
                 segment = 836 * count / language_total if language_total else 0
                 if segment > 0:
-                    parts.append(f'<rect x="{cursor:.2f}" y="532" width="{segment:.2f}" height="12" fill="{palette[index % len(palette)]}" clip-path="url(#langClip)"/>')
+                    parts.append(f'<rect x="{cursor:.2f}" y="540" width="{segment:.2f}" height="12" fill="{palette[index % len(palette)]}" clip-path="url(#langClip)"/>')
                 cursor += segment
             # compact two-row legend; all percentages sum to 100% (including Other).
             for index, (name, count) in enumerate(top_languages):
                 col, row = index % 3, index // 3
-                x, y = 32 + col * 278, 600 + row * 25
+                x, y = 32 + col * 278, 580 + row * 25
                 pct = count / language_total * 100 if language_total else 0
                 parts.append(f'<rect x="{x}" y="{y-9}" width="9" height="9" rx="2" fill="{palette[index % len(palette)]}"/><text class="language" x="{x+16}" y="{y}">{escape(name)}</text><text class="language" x="{x+254}" y="{y}" text-anchor="end">{pct:.1f}%</text>')
             parts.append(f'<text class="updated" x="868" y="658" text-anchor="end">UPDATED {escape(stamp)}</text>')
