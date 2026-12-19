@@ -450,6 +450,7 @@ def generate_compact_stats(metrics, top_languages, language_total):
             '<title id="title">GitHub profile statistics</title>',
             '<desc id="desc">Compact automatically refreshed repository, activity and language statistics.</desc>',
             f'<metadata id="stats-fingerprint">{fingerprint}</metadata>',
+            '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10110F"/><stop offset="1" stop-color="#080908"/></linearGradient></defs>',
             style,
             '<rect width="360" height="390" rx="16" fill="url(#bg)"/>',
             stat_card(18, 16, "REPOSITORIES", f'{metrics["repositories"]:,}', "public projects", "#C8FF45", True),
