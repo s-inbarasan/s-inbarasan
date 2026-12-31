@@ -1,9 +1,6 @@
 name: Refresh profile visuals
 
 on:
-  # Run only after the change detector confirms that displayed statistics differ.
-  repository_dispatch:
-    types: [profile-stats-changed]
   workflow_dispatch:
   schedule:
     - cron: "23 */6 * * *"
