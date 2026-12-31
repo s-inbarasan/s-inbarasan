@@ -347,17 +347,13 @@ def generate_stats():
 
 
 def generate_compact_stats(metrics, top_languages, language_total):
-    """Render a restrained, responsive analytics panel with consistent real metrics."""
+    """Render spacious desktop/mobile dashboards with non-overlapping fixed geometry."""
     palette = ["#B8F36B", "#8FA89A", "#B9C4BE", "#6E8277", "#D5DDD7"]
-    best_month = metrics["best_month"]
-    best_day = metrics["best_day"]
-    month_label = datetime.strptime(best_month[0], "%Y-%m").strftime("%b %Y") if best_month else "—"
     stamp = datetime.now(timezone.utc).strftime("%d %b %Y · %H:%M UTC")
-
     payload = {
         "metrics": {key: value for key, value in metrics.items() if key not in ("best_day", "best_month")},
-        "best_month": best_month,
-        "best_day": best_day,
+        "best_month": metrics["best_month"],
+        "best_day": metrics["best_day"],
         "languages": top_languages,
         "language_total": language_total,
     }
@@ -368,31 +364,22 @@ def generate_compact_stats(metrics, top_languages, language_total):
     style = """
     <style>
       text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-      .eyebrow{font-size:9px;font-weight:700;letter-spacing:1.7px;fill:#91A097}
-      .metric-label{font-size:9px;font-weight:700;letter-spacing:1.2px;fill:#AAB7AF}
-      .metric-value{font-size:29px;font-weight:760;letter-spacing:-1px;fill:#F0F4F0}
-      .metric-detail{font-size:9px;font-weight:500;fill:#89978F}
-      .section{font-size:9px;font-weight:700;letter-spacing:1.5px;fill:#AAB7AF}
-      .submetric-label{font-size:8px;font-weight:700;letter-spacing:1px;fill:#89978F}
-      .submetric-value{font-size:18px;font-weight:750;fill:#F0F4F0}
-      .language{font-size:10px;font-weight:600;fill:#DDE5DE}
-      .updated{font-size:8px;fill:#77857C;letter-spacing:.2px}
+      .eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;fill:#AAB7AF}
+      .metric-label{font-size:10px;font-weight:700;letter-spacing:1.1px;fill:#AAB7AF}
+      .metric-value{font-size:34px;font-weight:760;letter-spacing:-1px;fill:#F0F4F0}
+      .metric-detail{font-size:10px;font-weight:500;fill:#89978F}
+      .section{font-size:11px;font-weight:700;letter-spacing:1.5px;fill:#AAB7AF}
+      .submetric-label{font-size:9px;font-weight:700;letter-spacing:.8px;fill:#89978F}
+      .submetric-value{font-size:23px;font-weight:750;fill:#F0F4F0}
+      .language{font-size:11px;font-weight:600;fill:#DDE5DE}
+      .updated{font-size:9px;fill:#77857C;letter-spacing:.2px}
     </style>
     """
-    background = (
+    defs = (
         '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
         '<stop stop-color="#111714"/><stop offset="1" stop-color="#090D0B"/>'
         '</linearGradient></defs>'
     )
-
-    def metric_card(x, y, width, label, value, detail):
-        return (
-            f'<g><rect x="{x}" y="{y}" width="{width}" height="82" rx="11" '
-            'fill="#141C17" stroke="#29372E"/>'
-            f'<text class="metric-label" x="{x+14}" y="{y+21}">{escape(label)}</text>'
-            f'<text class="metric-value" x="{x+14}" y="{y+54}">{escape(str(value))}</text>'
-            f'<text class="metric-detail" x="{x+14}" y="{y+70}">{escape(detail)}</text></g>'
-        )
 
     def language_bar(x, y, width, height, clip_id):
         parts = [
@@ -410,112 +397,127 @@ def generate_compact_stats(metrics, top_languages, language_total):
             cursor += segment
         return "".join(parts)
 
+    def metric_card(x, y, width, height, label, value, detail, mobile=False):
+        label_size = 9 if mobile else 10
+        value_size = 29 if mobile else 34
+        detail_size = 9 if mobile else 10
+        return (
+            f'<g><rect x="{x}" y="{y}" width="{width}" height="{height}" rx="13" '
+            'fill="#141C17" stroke="#29372E"/>'
+            f'<text x="{x+16}" y="{y+23}" font-size="{label_size}" font-weight="700" '
+            f'letter-spacing="1" fill="#AAB7AF">{escape(label)}</text>'
+            f'<text x="{x+16}" y="{y+61}" font-size="{value_size}" font-weight="760" '
+            f'letter-spacing="-1" fill="#F0F4F0">{escape(str(value))}</text>'
+            f'<text x="{x+16}" y="{y+height-12}" font-size="{detail_size}" '
+            f'font-weight="500" fill="#89978F">{escape(detail)}</text></g>'
+        )
+
     def desktop():
-        width, height = 720, 326
-        gap, card_w = 12, 165
-        xs = [20 + i * (card_w + gap) for i in range(4)]
+        width, height = 900, 420
+        margin, gap = 24, 14
+        card_w = (width - 2 * margin - 3 * gap) / 4
         cards = [
-            ("PUBLIC REPOSITORIES", f'{metrics["repositories"]:,}', "owned by this account"),
-            ("STARS EARNED", f'{metrics["stars"]:,}', "on original repositories"),
-            ("FORKS", f'{metrics["forks"]:,}', "of original repositories"),
-            ("FOLLOWERS", f'{metrics["followers"]:,}', "public profile"),
+            ("PUBLIC REPOSITORIES", f'{metrics["repositories"]:,}', "Owned by this account"),
+            ("STARS EARNED", f'{metrics["stars"]:,}', "On original repositories"),
+            ("FORKS", f'{metrics["forks"]:,}', "On original repositories"),
+            ("FOLLOWERS", f'{metrics["followers"]:,}', "Public profile"),
         ]
         parts = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
             '<title id="title">GitHub profile analytics</title>',
-            '<desc id="desc">Live-generated repository totals, stars, forks, followers, contribution activity and language distribution.</desc>',
+            '<desc id="desc">GitHub profile metrics, contribution activity and programming language distribution.</desc>',
             f'<metadata id="stats-fingerprint">{fingerprint}</metadata>',
-            background, style,
-            f'<rect width="{width}" height="{height}" rx="16" fill="url(#bg)"/>',
-            '<text class="eyebrow" x="20" y="22">PROFILE ANALYTICS</text>',
-            '<circle cx="688" cy="18" r="3" fill="#B8F36B"/>',
-            '<text class="updated" x="678" y="22" text-anchor="end">LIVE DATA SNAPSHOT</text>',
+            defs, style,
+            f'<rect width="{width}" height="{height}" rx="18" fill="url(#bg)"/>',
+            '<text class="eyebrow" x="24" y="32">GITHUB PROFILE / ANALYTICS</text>',
+            '<circle cx="872" cy="28" r="4" fill="#B8F36B"/>',
         ]
-        for x, (label, value, detail) in zip(xs, cards):
-            parts.append(metric_card(x, 34, card_w, label, value, detail))
+        for i, (label, value, detail) in enumerate(cards):
+            x = margin + i * (card_w + gap)
+            parts.append(metric_card(x, 52, card_w, 100, label, value, detail))
 
         parts.extend([
-            '<rect x="20" y="130" width="680" height="70" rx="11" fill="#111915" stroke="#29372E"/>',
-            '<text class="section" x="34" y="150">CONTRIBUTION ACTIVITY · LAST 365 DAYS</text>',
-            f'<text class="submetric-value" x="34" y="181">{metrics["total_contributions"]:,}</text>',
-            '<text class="submetric-label" x="34" y="193">TOTAL CONTRIBUTIONS</text>',
-            '<line x1="250" y1="145" x2="250" y2="187" stroke="#2B382F"/>',
-            '<text class="submetric-label" x="270" y="155">CURRENT STREAK</text>',
-            f'<text class="submetric-value" x="270" y="181">{metrics["current_streak"]} {"day" if metrics["current_streak"] == 1 else "days"}</text>',
-            '<line x1="455" y1="145" x2="455" y2="187" stroke="#2B382F"/>',
-            '<text class="submetric-label" x="475" y="155">LONGEST STREAK · 365D</text>',
-            f'<text class="submetric-value" x="475" y="181">{metrics["longest_streak"]} days</text>',
-            '<text class="section" x="20" y="224">LANGUAGE DISTRIBUTION</text>',
-            language_bar(20, 235, 680, 8, "languageClip"),
+            '<rect x="24" y="170" width="852" height="104" rx="13" fill="#111915" stroke="#29372E"/>',
+            '<text class="section" x="44" y="195">CONTRIBUTION ACTIVITY</text>',
+            '<text class="submetric-label" x="44" y="218">LAST 365 DAYS</text>',
+            f'<text class="submetric-value" x="44" y="251">{metrics["total_contributions"]:,}</text>',
+            '<line x1="330" y1="190" x2="330" y2="254" stroke="#2B382F"/>',
+            '<text class="submetric-label" x="360" y="218">CURRENT STREAK</text>',
+            f'<text class="submetric-value" x="360" y="251">{metrics["current_streak"]} {"day" if metrics["current_streak"] == 1 else "days"}</text>',
+            '<line x1="610" y1="190" x2="610" y2="254" stroke="#2B382F"/>',
+            '<text class="submetric-label" x="640" y="218">LONGEST STREAK · 365 DAYS</text>',
+            f'<text class="submetric-value" x="640" y="251">{metrics["longest_streak"]} days</text>',
+            '<text class="section" x="24" y="310">LANGUAGE DISTRIBUTION</text>',
+            language_bar(24, 324, 852, 10, "desktopLanguageClip"),
         ])
-        # A restrained single-line legend; preserve the complete language names where possible.
-        for index, (name, count) in enumerate(top_languages):
-            x = 20 + index * 136
+        # Five equal legend slots: each label stays within its own slot.
+        slot = 852 / max(1, len(top_languages))
+        for i, (name, count) in enumerate(top_languages):
+            x = margin + i * slot
             pct = count / language_total * 100 if language_total else 0
-            label = name if len(name) <= 13 else name[:12] + "…"
             parts.append(
-                f'<circle cx="{x+4}" cy="267" r="3.5" fill="{palette[index % len(palette)]}"/>'
-                f'<text class="language" x="{x+13}" y="271">{escape(label)} {pct:.1f}%</text>'
+                f'<circle cx="{x+5}" cy="357" r="4" fill="{palette[i % len(palette)]}"/>'
+                f'<text class="language" x="{x+17}" y="361">{escape(name)} · {pct:.1f}%</text>'
             )
-        parts.append(f'<text class="updated" x="700" y="306" text-anchor="end">UPDATED {escape(stamp)}</text>')
+        parts.append(f'<text class="updated" x="876" y="398" text-anchor="end">DATA REFRESHED {escape(stamp)}</text>')
         parts.append("</svg>")
         return "".join(parts)
 
     def mobile():
-        width, height = 360, 430
+        width, height = 390, 570
         cards = [
-            ("REPOSITORIES", f'{metrics["repositories"]:,}', "public projects"),
-            ("STARS", f'{metrics["stars"]:,}', "on original repos"),
-            ("FORKS", f'{metrics["forks"]:,}', "of original repos"),
-            ("FOLLOWERS", f'{metrics["followers"]:,}', "public profile"),
+            ("REPOSITORIES", f'{metrics["repositories"]:,}', "Public projects"),
+            ("STARS", f'{metrics["stars"]:,}', "On original repos"),
+            ("FORKS", f'{metrics["forks"]:,}', "On original repos"),
+            ("FOLLOWERS", f'{metrics["followers"]:,}', "Public profile"),
         ]
-        positions = [(18, 36), (188, 36), (18, 126), (188, 126)]
+        positions = [(20, 52), (202, 52), (20, 150), (202, 150)]
         parts = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
             '<title id="title">GitHub profile analytics</title>',
-            '<desc id="desc">Live-generated repository totals, stars, forks, followers, contribution activity and language distribution.</desc>',
+            '<desc id="desc">GitHub profile metrics, contribution activity and programming language distribution.</desc>',
             f'<metadata id="stats-fingerprint">{fingerprint}</metadata>',
-            background, style,
-            f'<rect width="{width}" height="{height}" rx="16" fill="url(#bg)"/>',
-            '<text class="eyebrow" x="18" y="22">PROFILE ANALYTICS</text>',
-            '<circle cx="338" cy="18" r="3" fill="#B8F36B"/>',
+            defs, style,
+            f'<rect width="{width}" height="{height}" rx="18" fill="url(#bg)"/>',
+            '<text class="eyebrow" x="20" y="30">GITHUB PROFILE / ANALYTICS</text>',
+            '<circle cx="366" cy="26" r="4" fill="#B8F36B"/>',
         ]
         for (label, value, detail), (x, y) in zip(cards, positions):
-            parts.append(
-                f'<g><rect x="{x}" y="{y}" width="154" height="78" rx="11" fill="#141C17" stroke="#29372E"/>'
-                f'<text class="metric-label" x="{x+12}" y="{y+20}">{escape(label)}</text>'
-                f'<text class="metric-value" x="{x+12}" y="{y+50}">{escape(value)}</text>'
-                f'<text class="metric-detail" x="{x+12}" y="{y+66}">{escape(detail)}</text></g>'
-            )
+            parts.append(metric_card(x, y, 168, 84, label, value, detail, mobile=True))
+
         parts.extend([
-            '<rect x="18" y="216" width="324" height="82" rx="11" fill="#111915" stroke="#29372E"/>',
-            '<text class="section" x="30" y="236">CONTRIBUTIONS · LAST 365 DAYS</text>',
-            f'<text class="submetric-value" x="30" y="265">{metrics["total_contributions"]:,}</text>',
-            '<text class="submetric-label" x="30" y="282">TOTAL</text>',
-            '<line x1="180" y1="244" x2="180" y2="284" stroke="#2B382F"/>',
-            '<text class="submetric-label" x="198" y="249">CURRENT / BEST STREAK</text>',
-            f'<text class="submetric-value" x="198" y="275">{metrics["current_streak"]} / {metrics["longest_streak"]}d</text>',
-            '<text class="section" x="18" y="321">LANGUAGES</text>',
-            language_bar(18, 332, 324, 8, "mobileLanguageClip"),
+            '<rect x="20" y="252" width="350" height="112" rx="13" fill="#111915" stroke="#29372E"/>',
+            '<text class="section" x="36" y="276">CONTRIBUTION ACTIVITY</text>',
+            '<line x1="36" y1="290" x2="354" y2="290" stroke="#29372E"/>',
+            '<text class="submetric-label" x="36" y="310">365-DAY TOTAL</text>',
+            f'<text x="36" y="341" font-size="22" font-weight="750" fill="#F0F4F0">{metrics["total_contributions"]:,}</text>',
+            '<text class="submetric-label" x="178" y="310">CURRENT STREAK</text>',
+            f'<text x="178" y="341" font-size="20" font-weight="750" fill="#F0F4F0">{metrics["current_streak"]}d</text>',
+            '<text class="submetric-label" x="278" y="310">BEST</text>',
+            f'<text x="278" y="341" font-size="20" font-weight="750" fill="#F0F4F0">{metrics["longest_streak"]}d</text>',
+            '<text class="section" x="20" y="397">LANGUAGE DISTRIBUTION</text>',
+            language_bar(20, 411, 350, 9, "mobileLanguageClip"),
         ])
-        for index, (name, count) in enumerate(top_languages):
-            col, row = index % 2, index // 2
-            x, y = 18 + col * 170, 361 + row * 21
+        for i, (name, count) in enumerate(top_languages):
+            y = 445 + i * 22
             pct = count / language_total * 100 if language_total else 0
-            label = name if len(name) <= 13 else name[:12] + "…"
             parts.append(
-                f'<circle cx="{x+4}" cy="{y-3}" r="3.5" fill="{palette[index % len(palette)]}"/>'
-                f'<text class="language" x="{x+13}" y="{y}">{escape(label)} {pct:.1f}%</text>'
+                f'<circle cx="25" cy="{y-4}" r="4" fill="{palette[i % len(palette)]}"/>'
+                f'<text class="language" x="38" y="{y}">{escape(name)} · {pct:.1f}%</text>'
             )
-        parts.append(f'<text class="updated" x="342" y="416" text-anchor="end">UPDATED {escape(stamp)}</text>')
+        parts.append(f'<text class="updated" x="370" y="555" text-anchor="end">REFRESHED {escape(stamp)}</text>')
         parts.append("</svg>")
         return "".join(parts)
 
     os.makedirs("images", exist_ok=True)
-    with open("images/github-stats.svg", "w", encoding="utf-8") as output:
-        output.write(desktop())
-    with open("images/github-stats-mobile.svg", "w", encoding="utf-8") as output:
-        output.write(mobile())
+    for path, content in (
+        ("images/github-stats.svg", desktop()),
+        ("images/github-stats-mobile.svg", mobile()),
+    ):
+        temporary_path = path + ".tmp"
+        with open(temporary_path, "w", encoding="utf-8") as output:
+            output.write(content)
+        os.replace(temporary_path, path)
 
 
 if __name__ == "__main__":
