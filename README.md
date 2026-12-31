@@ -110,10 +110,10 @@ A browser-based name-pairing ritual with local-only readings and shareable resul
 
 <picture>
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/github-stats-mobile.svg" />
-  <img width="720" src="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/github-stats.svg" alt="GitHub analytics: public repositories, stars, forks, followers, 365-day contributions, streaks and language distribution" />
+  <img width="100%" src="https://raw.githubusercontent.com/s-inbarasan/s-inbarasan/main/images/github-stats.svg" alt="GitHub analytics: public repositories, stars, forks, followers, 365-day contributions, streaks and language distribution" />
 </picture>
 
-<sub>Generated from GitHub GraphQL data · refreshed every 6 hours</sub>
+<sub>Live GitHub GraphQL data · refreshed every 6 hours</sub>
 
 </div>
 
