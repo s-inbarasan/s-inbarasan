@@ -348,7 +348,30 @@ def generate_stats():
 
 def generate_compact_stats(metrics, top_languages, language_total):
     """Render spacious desktop/mobile dashboards with non-overlapping fixed geometry."""
-    palette = ["#B8F36B", "#8FA89A", "#B9C4BE", "#6E8277", "#D5DDD7"]
+    # Match GitHub Linguist's language colors; keep the aggregated remainder neutral.
+    language_colors = {
+        "1C Enterprise": "#814CCC", "Assembly": "#6E4C13", "C": "#555555",
+        "C#": "#178600", "C++": "#f34b7d", "CMake": "#DA3434",
+        "CSS": "#663399", "Dart": "#00B4AB", "Dockerfile": "#384d54",
+        "Elixir": "#6e4a7e", "Go": "#00ADD8", "HCL": "#844FBA",
+        "HTML": "#e34c26", "Java": "#b07219", "JavaScript": "#f1e05a",
+        "Jupyter Notebook": "#DA5B0B", "Kotlin": "#A97BFF", "Lua": "#000080",
+        "Makefile": "#427819", "Markdown": "#083fa1", "Objective-C": "#438eff",
+        "Perl": "#0298c3", "PHP": "#4F5D95", "PowerShell": "#012456",
+        "Python": "#3572A5", "R": "#198CE7", "Ruby": "#701516",
+        "Rust": "#dea584", "Scala": "#c22d40", "SCSS": "#c6538c",
+        "Shell": "#89e051", "Svelte": "#ff3e00", "Swift": "#F05138",
+        "TypeScript": "#3178c6", "Vue": "#41b883",
+    }
+    fallback_colors = ["#8B5CF6", "#06B6D4", "#E3B341", "#F778BA", "#A5D6FF", "#7EE787"]
+    def color_for_language(name, index):
+        if name == "Other":
+            return "#8B949E"
+        if name in language_colors:
+            return language_colors[name]
+        digest = hashlib.sha256(name.encode("utf-8")).digest()
+        return fallback_colors[digest[0] % len(fallback_colors)]
+
     stamp = datetime.now(timezone.utc).strftime("%d %b %Y · %H:%M UTC")
     payload = {
         "metrics": {key: value for key, value in metrics.items() if key not in ("best_day", "best_month")},
@@ -392,7 +415,7 @@ def generate_compact_stats(metrics, top_languages, language_total):
             if segment > 0:
                 parts.append(
                     f'<rect x="{cursor:.2f}" y="{y}" width="{segment:.2f}" height="{height}" '
-                    f'fill="{palette[index % len(palette)]}" clip-path="url(#{clip_id})"/>'
+                    f'fill="{color_for_language(top_languages[index][0], index)}" clip-path="url(#{clip_id})"/>'
                 )
             cursor += segment
         return "".join(parts)
@@ -438,7 +461,7 @@ def generate_compact_stats(metrics, top_languages, language_total):
 
         parts.extend([
             '<rect x="24" y="170" width="852" height="104" rx="13" fill="#111915" stroke="#29372E"/>',
-            '<text class="section" x="44" y="195">CONTRIBUTION ACTIVITY</text>',
+            '<text class="section" x="44" y="195">CONTRIBUTION</text>',
             '<text class="submetric-label" x="44" y="218">LAST 365 DAYS</text>',
             f'<text class="submetric-value" x="44" y="251">{metrics["total_contributions"]:,}</text>',
             '<line x1="330" y1="190" x2="330" y2="254" stroke="#2B382F"/>',
@@ -456,7 +479,7 @@ def generate_compact_stats(metrics, top_languages, language_total):
             x = margin + i * slot
             pct = count / language_total * 100 if language_total else 0
             parts.append(
-                f'<circle cx="{x+5}" cy="357" r="4" fill="{palette[i % len(palette)]}"/>'
+                f'<circle cx="{x+5}" cy="357" r="4" fill="{color_for_language(name, i)}"/>'
                 f'<text class="language" x="{x+17}" y="361">{escape(name)} · {pct:.1f}%</text>'
             )
         parts.append(f'<text class="updated" x="876" y="398" text-anchor="end">DATA REFRESHED {escape(stamp)}</text>')
@@ -487,7 +510,7 @@ def generate_compact_stats(metrics, top_languages, language_total):
 
         parts.extend([
             '<rect x="20" y="252" width="350" height="112" rx="13" fill="#111915" stroke="#29372E"/>',
-            '<text class="section" x="36" y="276">CONTRIBUTION ACTIVITY</text>',
+            '<text class="section" x="36" y="276">CONTRIBUTION</text>',
             '<line x1="36" y1="290" x2="354" y2="290" stroke="#29372E"/>',
             '<text class="submetric-label" x="36" y="310">365-DAY TOTAL</text>',
             f'<text x="36" y="341" font-size="22" font-weight="750" fill="#F0F4F0">{metrics["total_contributions"]:,}</text>',
@@ -502,7 +525,7 @@ def generate_compact_stats(metrics, top_languages, language_total):
             y = 445 + i * 22
             pct = count / language_total * 100 if language_total else 0
             parts.append(
-                f'<circle cx="25" cy="{y-4}" r="4" fill="{palette[i % len(palette)]}"/>'
+                f'<circle cx="25" cy="{y-4}" r="4" fill="{color_for_language(name, i)}"/>'
                 f'<text class="language" x="38" y="{y}">{escape(name)} · {pct:.1f}%</text>'
             )
         parts.append(f'<text class="updated" x="370" y="555" text-anchor="end">REFRESHED {escape(stamp)}</text>')
