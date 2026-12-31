@@ -1,35 +1,16 @@
 name: Detect GitHub profile changes
 
+# Kept as a manual diagnostic only. The stats renderer is scheduled independently;
+# this avoids the old 15-minute dispatch loop and duplicate Actions consumption.
 on:
-  schedule:
-    # GitHub does not provide a universal webhook for profile counters.
-    # Check the displayed metrics periodically, but render only on a real change.
-    - cron: "*/15 * * * *"
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/profile-change-detector.yml"
-      - "scripts/detect_profile_changes.py"
 
 permissions:
-  contents: write
-
-concurrency:
-  group: profile-change-detection
-  cancel-in-progress: true
+  contents: read
 
 jobs:
-  detect:
+  diagnostic:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
-      - name: Check out profile repository
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Compare current GitHub metrics with the published stats fingerprint
-        run: python scripts/detect_profile_changes.py
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Explain scheduled refresh policy
+        run: echo "Profile analytics refresh every six hours through profile-stats.yml."
