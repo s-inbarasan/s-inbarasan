@@ -441,7 +441,7 @@ def generate_compact_stats(metrics, top_languages, language_total):
             '<text class="submetric-label" x="34" y="193">TOTAL CONTRIBUTIONS</text>',
             '<line x1="250" y1="145" x2="250" y2="187" stroke="#2B382F"/>',
             '<text class="submetric-label" x="270" y="155">CURRENT STREAK</text>',
-            f'<text class="submetric-value" x="270" y="181">{metrics["current_streak"]} days</text>',
+            f'<text class="submetric-value" x="270" y="181">{metrics["current_streak"]} {"day" if metrics["current_streak"] == 1 else "days"}</text>',
             '<line x1="455" y1="145" x2="455" y2="187" stroke="#2B382F"/>',
             '<text class="submetric-label" x="475" y="155">LONGEST STREAK · 365D</text>',
             f'<text class="submetric-value" x="475" y="181">{metrics["longest_streak"]} days</text>',
