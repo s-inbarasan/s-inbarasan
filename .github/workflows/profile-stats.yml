@@ -6,7 +6,7 @@ on:
     types: [profile-stats-changed]
   workflow_dispatch:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "23 */6 * * *"
   push:
     paths:
       - ".github/workflows/profile-stats.yml"
@@ -32,14 +32,14 @@ jobs:
           python-version: "3.12"
       - name: Install image dependency
         run: python -m pip install --disable-pip-version-check Pillow
-      - name: Generate animated banner and profile statistics from fresh GitHub data
-        run: python scripts/generate_profile_stats.py
+      - name: Generate responsive profile statistics from fresh GitHub data
+        run: python scripts/generate_profile_stats.py --stats-only
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Commit only when generated visuals differ
         run: |
-          git add images/profile-banner.gif images/github-stats.svg images/github-stats-mobile.svg
-          if git diff --cached --quiet -- images/profile-banner.gif images/github-stats.svg images/github-stats-mobile.svg; then
+          git add images/github-stats.svg images/github-stats-mobile.svg
+          if git diff --cached --quiet -- images/github-stats.svg images/github-stats-mobile.svg; then
             echo "Generated profile visuals are unchanged; no commit needed."
             exit 0
           fi
